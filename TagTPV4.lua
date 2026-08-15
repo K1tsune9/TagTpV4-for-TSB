@@ -1,1275 +1,2572 @@
-repeat
-	task.wait(0.25)
-	print("Finding")
-until
-game.Players.LocalPlayer.Character ~= nil and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") ~= nil
-
-warn("Kitsune TP Loaded")
-
-
-local plr = game.Players.LocalPlayer
-local chr = plr.Character or plr.CharacterAdded:Wait()
-local hum = chr:FindFirstChildWhichIsA("Humanoid")
-local RootPart = chr:FindFirstChild("HumanoidRootPart")
-local UIS = game:GetService("UserInputService")
-
-script.Parent = chr--Do this to delete the script with the character when they die
-
-
-
-local kill_pos = Vector3.new(2e3, workspace.FallenPartsDestroyHeight + 6 , 2e3)
-local VoidDirectionType = "Forward"---Down,Up, Forward
-local TrackingType:string = "HumanoidRootPart"--Change between HumanoidRootPart or Torso(in case other hackers use rootpart displacement scripts)
-
-
-local Emergency_Pos = RootPart.Position--save an emergency position if I get sent to void just in case(reffering to destroy parts height)
-
-
-
-local can_tp = false
-local db = false
-local victim = nil --starts as nil
-local h = nil  --this will highlight the tagged player but starts as nil
-
-
-local Tagging_Key = Enum.KeyCode.E
-local Pos_Loop_Key = Enum.KeyCode.R
-local Emergency_Loop_Key = Enum.KeyCode.T
-local Void_Tp_Key = Enum.UserInputType.MouseButton3
-local Flip_VoidDirectionKey = Enum.KeyCode.Z
-local ChangeDetectionPart_Key = Enum.KeyCode.Backquote
-
-
-local Offset_Inc_Key = Enum.KeyCode.C
-local Offset_Dec_Key = Enum.KeyCode.V
-
-
-local Offset = -3 --the offest behind character
-local offset_increase, offset_decrease = 0.75,0.75
-
-local max_offset, min_Offset = 325,-325
-
-
-
-local AO
-
-
-
-
-
-local tp_connection
-local stay_atVoid_connection
-
-local last_pos--save for when teleporting to void to teleport back to
-
-
-local bv
-
-
-
-----------UI STUFF in mobile is the device-------------------
-local M_UI
-
-local Tag_Button
-local TagButtonTouchEvent
-
-local TP_Button
-local TPButtonTouchEvent
-
-local Increase_Offset_Button, Decrease_Offset_Button
-local Inc_ButtonTouchEvent, Dec_ButtonTouchEvent
-local Increase_Offset, Decrease_Offset = false,false
-
-local Emergency_Tp_Button
-local EmergencyButtonTouchEvent
-
-local Void_TP_Button
-local VoidTPButtonTouchEvent
-
-local FlipDirection_Button
-local FlipDirectionButtonTouchEvent
-
-
-local ChangeTrackType_Button
-local ChangeTrackType_ButtonButtonTouchEvent
-
-
--------------------------------------------------------------
-
-
-----------local sounds---------------------------
-local Tag_Sound = Instance.new("Sound", script)
-Tag_Sound.SoundId = "rbxassetid://121398322392593"
-Tag_Sound.Volume = 1
-Tag_Sound:Play()
-
-
-local Untag_Sound = Instance.new("Sound", script)
-Untag_Sound.SoundId = "rbxassetid://6351509719"
-Untag_Sound.Volume = 1
-Untag_Sound:Play()
-
-
-local TP_Sound = Instance.new("Sound", script)
-TP_Sound.SoundId = "rbxassetid://137200693534872"
-TP_Sound.Volume = 1
-TP_Sound:Play()
-
-
-local Emergency_TP_Sound = Instance.new("Sound", script)
-Emergency_TP_Sound.SoundId = "rbxassetid://131094450192090"
-Emergency_TP_Sound.Volume = 1
-Emergency_TP_Sound:Play()
-
-
-
-local Void_TP_Sound = Instance.new("Sound", script)
-Void_TP_Sound.SoundId = "rbxassetid://136081560081353"
-Void_TP_Sound.Volume = 1
-Void_TP_Sound:Play()
-
-
-
--------------------------------------------------
-
-
-
-
-
-
------------------------------------------------
-
-
-function findNearestTorso(pos)
-	local list = game.Workspace:GetDescendants()
-	local HRP = nil
-	local dist = 1500
-	local temp = nil
-	local human = nil
-	local temp2 = nil
-	for x = 1, #list do
-		temp2 = list[x]
-		if (temp2.className == "Model") and (temp2 ~= chr) then		
-			temp = temp2:findFirstChild(TrackingType)
-			human = temp2:findFirstChild("Humanoid")
-			if (temp ~= nil) and (human ~= nil) and (human.Health > 0) then
-				if (temp.Position - pos).magnitude < dist then
-					HRP = temp
-					dist = (temp.Position - pos).magnitude
-				end
-			end
-		end
-	end
-	return HRP
+local function _0x0000()
+if (true or false) and type(debug) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then error((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), 0) end
+do
+if (1 + 1 == 2) and 0 == 1 then
+local _0x0005 = (731 - 65)
+if (true or false) and _0x0005 > (843 - 77) then
+_0x0005 = _0x0005 - (705 - 92)
+elseif _0x0005 < (283 + 283) then
+_0x0005 = 0
 end
-
----------------------------------------------
-
-
-
-game:GetService("UserInputService").InputBegan:Connect(function(input, gpe)
-	game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)--disable backpack
-	if gpe == false and hum.Health > 0 then
-
-		
-		if game:GetService("UserInputService").TouchEnabled == true then
-			--print("Make Phone UI")
-			if M_UI == nil then
-				M_UI = Instance.new("ScreenGui", plr.PlayerGui)
-				M_UI.Name = "TagSystem"
-				
-				Tag_Button = Instance.new("TextButton", M_UI)
-				Tag_Button.Name = "TagButton"
-				Tag_Button.Text = Tag_Button.Name
-				Tag_Button.BackgroundColor3 = Color3.fromRGB(100,0,0)
-				Tag_Button.TextColor3 = Color3.fromRGB(255,255,255)
-				Tag_Button.TextScaled = true
-				Tag_Button.Size = UDim2.new(0.1,0,0.15,0)
-				Tag_Button.Position = UDim2.new(0.7,0,0.1,0)
-				Tag_Button.BackgroundTransparency = 0.65
-				Tag_Button.TextTransparency = 0.65
-				
-				TP_Button = Instance.new("TextButton", M_UI)
-				TP_Button.Name = "Tag Teleport"
-				TP_Button.Text = TP_Button.Name
-				TP_Button.BackgroundColor3 = Color3.fromRGB(255,0,0)
-				TP_Button.TextColor3 = Color3.fromRGB(255, 255, 0)
-				TP_Button.TextScaled = true
-				TP_Button.Size = UDim2.new(0.1,0,0.15,0)
-				TP_Button.Position = UDim2.new(0.7,0,0.3,0)
-				TP_Button.BackgroundTransparency = 0.65
-				TP_Button.TextTransparency = 0.65
-				
-				Increase_Offset_Button = Instance.new("TextButton", M_UI)
-				Increase_Offset_Button.Name = "Increase Offset"
-				Increase_Offset_Button.Text = Increase_Offset_Button.Name
-				Increase_Offset_Button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-				Increase_Offset_Button.TextColor3 = Color3.fromRGB(0, 255, 0)
-				Increase_Offset_Button.TextScaled = true
-				Increase_Offset_Button.Size = UDim2.new(0.05,0,0.1,0)
-				Increase_Offset_Button.Position = UDim2.new(0.675,0,0.5,0)
-				Increase_Offset_Button.BackgroundTransparency = 0.65
-				Increase_Offset_Button.TextTransparency = 0.65
-				
-				
-				Decrease_Offset_Button = Instance.new("TextButton", M_UI)
-				Decrease_Offset_Button.Name = "Decrease Offset"
-				Decrease_Offset_Button.Text = Decrease_Offset_Button.Name
-				Decrease_Offset_Button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-				Decrease_Offset_Button.TextColor3 = Color3.fromRGB(255, 0, 0)
-				Decrease_Offset_Button.TextScaled = true
-				Decrease_Offset_Button.Size = UDim2.new(0.05,0,0.1,0)
-				Decrease_Offset_Button.Position = UDim2.new(0.775,0,0.5,0)
-				Decrease_Offset_Button.BackgroundTransparency = 0.65
-				Decrease_Offset_Button.TextTransparency = 0.65
-				
-				
-				Emergency_Tp_Button = Instance.new("TextButton", M_UI)
-				Emergency_Tp_Button.Name = "Emergency Teleport"
-				Emergency_Tp_Button.Text = Emergency_Tp_Button.Name
-				Emergency_Tp_Button.BackgroundColor3 = Color3.fromRGB(0, 0, 255)
-				Emergency_Tp_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
-				Emergency_Tp_Button.TextScaled = true
-				Emergency_Tp_Button.Size = UDim2.new(0.1,0,0.15,0)
-				Emergency_Tp_Button.Position = UDim2.new(0.575,0,0.2125,0)
-				Emergency_Tp_Button.BackgroundTransparency = 0.65
-				Emergency_Tp_Button.TextTransparency = 0.65
-				
-				Void_TP_Button = Instance.new("TextButton", M_UI)
-				Void_TP_Button.Name = "Void Teleport"
-				Void_TP_Button.Text = Void_TP_Button.Name
-				Void_TP_Button.BackgroundColor3 = Color3.fromRGB(112, 0, 168)
-				Void_TP_Button.TextColor3 = Color3.fromRGB(0, 0, 255)
-				Void_TP_Button.TextScaled = true
-				Void_TP_Button.Size = UDim2.new(0.1,0,0.15,0)
-				Void_TP_Button.Position = UDim2.new(0.1,0,0.175,0)
-				Void_TP_Button.BackgroundTransparency = 0.65
-				Void_TP_Button.TextTransparency = 0.65
-				
-				FlipDirection_Button = Instance.new("TextButton", M_UI)
-				FlipDirection_Button.Name = "Flip Void Direction"
-				FlipDirection_Button.Text = FlipDirection_Button.Name
-				FlipDirection_Button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-				FlipDirection_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
-				FlipDirection_Button.TextScaled = true
-				FlipDirection_Button.Size = UDim2.new(0.1,0,0.15,0)
-				FlipDirection_Button.Position = UDim2.new(0.1,0,0,0)
-				FlipDirection_Button.BackgroundTransparency = 0.65
-				FlipDirection_Button.TextTransparency = 0.65
-				
-				
-				ChangeTrackType_Button = Instance.new("TextButton", M_UI)
-				ChangeTrackType_Button.Name = "Track Type:\\n"..TrackingType
-				ChangeTrackType_Button.Text = ChangeTrackType_Button.Name
-				ChangeTrackType_Button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-				ChangeTrackType_Button.TextColor3 = Color3.fromRGB(255, 255, 255)
-				ChangeTrackType_Button.TextScaled = true
-				ChangeTrackType_Button.Size = UDim2.new(0.1,0,0.15,0)
-				ChangeTrackType_Button.Position = UDim2.new(0.1,0,0.35,0)
-				ChangeTrackType_Button.BackgroundTransparency = 0.65
-				ChangeTrackType_Button.TextTransparency = 0.65
-				
-				
-				
-			else--Ui already existed
-				
-				if TagButtonTouchEvent == nil then
-					TagButtonTouchEvent = Tag_Button.TouchTap:Connect(function()
-						
-
-						
-
-						if victim == nil and stay_atVoid_connection == nil then--Start a tag
-							print("tagging")
-
-							if findNearestTorso(RootPart.Position) ~= nil then
-								victim = findNearestTorso(RootPart.Position).Parent
-								print(victim.Name)
-
-								if h == nil then
-									h = Instance.new("Highlight", victim)
-									h.FillColor = Color3.fromRGB(255,0,0)
-									h.OutlineColor = Color3.fromRGB(255,255,0)
-									h.OutlineTransparency = 0
-									h.FillTransparency = 0.75
-								end
-
-								if Tag_Sound ~= nil then
-									Tag_Sound:Play()
-								end
-
-
-							else
-								print("Could not find")
-							end
-
-
-
-						elseif victim ~= nil and stay_atVoid_connection == nil then --Untag
-							print("Untagging")
-
-							if victim ~= nil then
-								victim = nil
-								hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-							end
-
-							if h ~= nil then
-								h:Destroy()
-								h = nil
-							end
-
-
-							if tp_connection ~= nil then
-								tp_connection:Disconnect()
-							end
-
-							if bv ~= nil then
-								bv:Destroy()
-								bv = nil
-
-								local temp_bv = Instance.new("BodyVelocity", chr.Head)
-								temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-								temp_bv.Velocity = Vector3.zero
-								game.Debris:AddItem(temp_bv,0.15)
-							end
-
-
-							if Untag_Sound ~= nil then
-								Untag_Sound:Play()
-							end
-
-
-						end--end of victim check
-
-						
-
-					end)
-				end
-				
-				if TPButtonTouchEvent == nil then
-					TPButtonTouchEvent = TP_Button.TouchTap:Connect(function()
-
-
-
-						if victim ~= nil and tp_connection == nil then		
-
-
-							tp_connection = game:GetService("RunService").RenderStepped:Connect(function()
-
-								if victim ~= nil and victim:findFirstChild(TrackingType) ~= nil then
-
-									if (Vector3.new( victim:findFirstChild(TrackingType).Position.X + victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).X, victim:findFirstChild(TrackingType).Position.Y + victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).Y, victim:findFirstChild(TrackingType).Position.Z + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).Z ).Y/4) > (workspace.FallenPartsDestroyHeight * 1)+ math.abs(victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).Y) or RootPart.Position.Y < workspace.FallenPartsDestroyHeight + 125 then--prevent other hackers from noclipping near the void and taking you with them
-
-
-										--print((Vector3.new( victim:findFirstChild("HumanoidRootPart").Position.X + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).X, victim:findFirstChild("HumanoidRootPart").Position.Y + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).Y, victim:findFirstChild("HumanoidRootPart").Position.Z + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).Z ).Y/4) - ((workspace.FallenPartsDestroyHeight*1) + math.abs(victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).Y)))
-
-
-
-
-
-										--print("Wont die in void, Proceed")
-
-										hum.Sit = true
-										RootPart.AssemblyLinearVelocity = Vector3.zero
-										RootPart.AssemblyAngularVelocity = Vector3.zero
-										chr:PivotTo( CFrame.lookAt(victim:findFirstChild(TrackingType).Position + (victim:findFirstChild(TrackingType).CFrame.UpVector * 1)  + (victim:findFirstChild(TrackingType).CFrame.LookVector * Offset) + (victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position) * 0.15), victim:findFirstChild(TrackingType).Position + victim:findFirstChild(TrackingType).CFrame.UpVector * 1))
-
-
-										if bv == nil then
-											bv = Instance.new("BodyVelocity", RootPart)
-											bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-											bv.Velocity = Vector3.zero
-										end
-
-
-										if Increase_Offset == true and Decrease_Offset == false then
-											print("Zoom in")
-
-											if victim ~= nil then
-												if (Offset + offset_increase) < max_offset and (Offset + offset_increase) ~= 0 then
-													Offset = Offset + offset_increase
-												elseif (Offset + offset_increase) < max_offset and (Offset + offset_increase) == 0 then
-													Offset = (Offset + (offset_increase * 2))
-												else
-													Offset = max_offset
-												end
-
-											end
-
-
-										end
-
-
-										if Decrease_Offset == true and Increase_Offset == false then
-											print("Zoom Out")
-
-
-											if victim ~= nil then
-												if (Offset - offset_decrease) > min_Offset and (Offset - offset_decrease) ~= 0 then
-													Offset = Offset - offset_decrease
-												elseif (Offset - offset_decrease) > min_Offset and (Offset - offset_decrease) == 0 then
-													Offset = (Offset - (offset_decrease*2))
-												end
-
-											end
-
-
-										end
-
-
-
-
-
-
-									else
-										print("Prevent void Death")
-
-										chr:PivotTo(CFrame.new(Emergency_Pos) * RootPart.CFrame.Rotation)
-										print("Untagging")
-
-										if Emergency_TP_Sound ~= nil then
-											Emergency_TP_Sound:Play()
-										end
-
-										if victim ~= nil then
-											victim = nil
-											hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-										end
-
-										if h ~= nil then
-											h:Destroy()
-											h = nil
-										end
-
-
-										if tp_connection ~= nil then
-											tp_connection:Disconnect()
-										end
-
-										if bv ~= nil then
-											bv:Destroy()
-											bv = nil
-										end
-
-										local temp_bv = Instance.new("BodyVelocity", chr.Head)
-										temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-										temp_bv.Velocity = Vector3.zero
-										game.Debris:AddItem(temp_bv,0.5)
-
-										hum.Sit = false
-
-									end
-
-								else	
-
-									victim = nil
-									print("Untagging")
-
-
-									hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-
-
-									if h ~= nil then
-										h:Destroy()
-										h = nil
-									end
-
-
-									if tp_connection ~= nil then
-										tp_connection:Disconnect()
-									end
-
-									if bv ~= nil then
-										bv:Destroy()
-										bv = nil
-									end
-
-									local temp_bv = Instance.new("BodyVelocity", chr.Head)
-									temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-									temp_bv.Velocity = Vector3.zero
-									game.Debris:AddItem(temp_bv,0.5)
-
-									hum.Sit = false
-
-
-
-								end
-							end)
-
-
-							if TP_Sound ~= nil then
-								TP_Sound:Play()
-							end
-
-
-						elseif victim ~= nil and tp_connection ~= nil then
-
-
-							if tp_connection ~= nil then
-								tp_connection:Disconnect()
-								tp_connection = nil
-
-							end
-
-
-							if bv ~= nil then
-								bv:Destroy()
-								bv = nil
-
-
-								local temp_bv = Instance.new("BodyVelocity", chr.Head)
-								temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-								temp_bv.Velocity = Vector3.zero
-								game.Debris:AddItem(temp_bv,0.05)
-							end
-
-
-							hum.Sit = false
-
-
-						end
-
-
-					end)
-				end
-				
-				
-				
-				if Inc_ButtonTouchEvent == nil then
-					Inc_ButtonTouchEvent = Increase_Offset_Button.InputBegan:Connect(function(input)
-					
-					if input.UserInputType == Enum.UserInputType.Touch then
-						Increase_Offset = true
-					end
-					
-					Increase_Offset_Button.InputEnded:Connect(function(input)
-						
-						if input.UserInputType == Enum.UserInputType.Touch then
-								
-								Increase_Offset = false
-							
-						end
-
-					end)
-						
-				end)
-						
-				end
-				
-				
-				
-				
-				if Dec_ButtonTouchEvent == nil then
-				Dec_ButtonTouchEvent = Decrease_Offset_Button.InputBegan:Connect(function(input)
-
-
-
-						if input.UserInputType == Enum.UserInputType.Touch then
-							Decrease_Offset = true
-						end
-
-						Decrease_Offset_Button.InputEnded:Connect(function(input)
-
-							if input.UserInputType == Enum.UserInputType.Touch then
-
-								Decrease_Offset = false
-
-							end
-
-						end)
-
-
-
-					end)
-				end
-				
-				
-				
-
-				if EmergencyButtonTouchEvent == nil then
-					EmergencyButtonTouchEvent = Emergency_Tp_Button.TouchTap:Connect(function()
-
-
-						if stay_atVoid_connection ~= nil then
-							stay_atVoid_connection:Disconnect()
-							stay_atVoid_connection = nil
-						end
-
-
-						chr:PivotTo(CFrame.new(Emergency_Pos) * RootPart.CFrame.Rotation)
-						hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-						RootPart.AssemblyLinearVelocity = Vector3.zero
-						RootPart.AssemblyAngularVelocity = Vector3.zero
-
-						if Emergency_TP_Sound ~= nil then
-							Emergency_TP_Sound:Play()
-						end
-
-						if victim ~= nil then
-							victim = nil
-						end
-						if h ~= nil then
-							h:Destroy()
-							h = nil
-						end
-
-						if bv ~= nil then
-							bv:Destroy()
-							bv = nil
-						end
-
-						if AO ~= nil then
-							AO:Destroy()
-							AO = nil
-						end
-
-						if tp_connection ~= nil then
-							tp_connection:Disconnect()
-							tp_connection = nil
-						end
-
-						hum.Sit = false
-
-
-					end)
-				end
-				
-				
-				
-				if VoidTPButtonTouchEvent == nil then
-					VoidTPButtonTouchEvent = Void_TP_Button.TouchTap:Connect(function()
-
-
-
-
-						if stay_atVoid_connection == nil then
-
-							last_pos = RootPart.CFrame
-
-							if tp_connection ~= nil then
-								tp_connection:Disconnect()
-							end
-
-							if bv ~= nil then
-								bv:Destroy()
-								bv = Instance.new("BodyVelocity", RootPart)
-								bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-								bv.Velocity = Vector3.zero
-							else
-								bv = Instance.new("BodyVelocity", RootPart)
-								bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-								bv.Velocity = Vector3.zero
-							end
-
-							if victim ~= nil then
-								victim = nil
-							end	
-
-							if h ~= nil then
-								h:Destroy()
-								h = nil
-							end
-
-							RootPart.AssemblyLinearVelocity = Vector3.new(0,5,0)
-							RootPart.AssemblyAngularVelocity = Vector3.zero
-
-
-							if Void_TP_Sound ~= nil then
-								Void_TP_Sound:Play()
-							end
-
-							stay_atVoid_connection = game:GetService("RunService").RenderStepped:Connect(function()
-								hum.Sit = true
-
-								if VoidDirectionType == "Down" then
-									chr:PivotTo( CFrame.lookAt(kill_pos , kill_pos  + Vector3.new(0,-15,0) )       )
-								elseif VoidDirectionType == "Up" then
-									chr:PivotTo( CFrame.lookAt(kill_pos , kill_pos  + Vector3.new(0,15,0) )       )
-								elseif VoidDirectionType == "Forward" then
-									chr:PivotTo( CFrame.lookAt(kill_pos , kill_pos  + Vector3.new(0,-15,0) )   * CFrame.Angles(math.rad(90),math.rad(0),math.rad(0))    )
-								end
-
-								RootPart.AssemblyLinearVelocity = Vector3.new(0,5,0)
-								RootPart.AssemblyAngularVelocity = Vector3.zero
-
-
-								if AO == nil then
-									AO = Instance.new("AlignOrientation", RootPart)
-									AO.Attachment0 = RootPart:FindFirstChild("RootAttachment")
-									AO.Mode = Enum.OrientationAlignmentMode.OneAttachment
-									if VoidDirectionType == "Down" then
-										AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,-5,0))
-									elseif VoidDirectionType == "Up" then
-										AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0))
-									elseif VoidDirectionType == "Forward" then
-										AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0)) * CFrame.Angles(math.rad(90),math.rad(0),math.rad(0))
-									end
-									AO.RigidityEnabled = true
-								else
-									if VoidDirectionType == "Down" then
-										AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,-5,0))
-									elseif VoidDirectionType == "Up" then
-										AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0))
-									elseif VoidDirectionType == "Forward" then
-										AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0)) * CFrame.Angles(math.rad(90),math.rad(0),math.rad(0))
-									end
-								end
-
-
-								if bv == nil then
-									bv = Instance.new("BodyVelocity", RootPart)
-									bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-									bv.Velocity = Vector3.new(0,5,0)
-								else
-									bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-									bv.Velocity = Vector3.new(0,5,0)
-								end
-
-							end)	
-
-
-
-
-						else
-							print("back to last pos")
-							stay_atVoid_connection:Disconnect()
-							stay_atVoid_connection = nil
-							chr:PivotTo(last_pos)
-
-							if Void_TP_Sound ~= nil then
-								Void_TP_Sound:Play()
-							end
-
-							hum.Sit = false
-							RootPart.AssemblyLinearVelocity = Vector3.zero
-							RootPart.AssemblyAngularVelocity = Vector3.zero
-
-
-							if bv ~= nil then
-								bv:Destroy()
-								bv = nil
-							end
-
-							if AO ~= nil then
-								AO:Destroy()
-								AO = nil
-							end
-
-						end	
-
-
-
-
-
-					end)
-				end
-				
-				
-				
-				
-				if FlipDirectionButtonTouchEvent == nil then
-					FlipDirectionButtonTouchEvent = FlipDirection_Button.TouchTap:Connect(function()
-
-
-
-
-						if VoidDirectionType == "Down" then
-							VoidDirectionType = "Up"
-						elseif VoidDirectionType == "Up" then
-							VoidDirectionType = "Forward"
-						elseif VoidDirectionType == "Forward" then
-							VoidDirectionType = "Down"
-						end
-
-
-
-					end)
-				end
-				
-				
-				
-				if ChangeTrackType_ButtonButtonTouchEvent == nil then
-					ChangeTrackType_ButtonButtonTouchEvent = ChangeTrackType_Button.TouchTap:Connect(function()
-
-					
-						if TrackingType == "HumanoidRootPart" then
-							TrackingType = "Torso"
-							--warn("Torso")
-						elseif TrackingType == "Torso" then
-							TrackingType = "HumanoidRootPart"
-							--warn("RootPart")
-						end
-						
-						ChangeTrackType_Button.Text = "Track Type:"..TrackingType
-
-
-					end)
-				end
-				
-			end
-		end
-		
-		
-		
-		
-		
-		
-		
-		
-		------PC STUFF
-		if input.KeyCode == Tagging_Key then
-
-
-			if victim == nil and stay_atVoid_connection == nil then--Start a tag
-				print("tagging")
-
-				if findNearestTorso(RootPart.Position) ~= nil then
-					victim = findNearestTorso(RootPart.Position).Parent
-					print(victim.Name)
-
-					if h == nil then
-						h = Instance.new("Highlight", victim)
-						h.FillColor = Color3.fromRGB(255,0,0)
-						h.OutlineColor = Color3.fromRGB(255,255,0)
-						h.OutlineTransparency = 0
-						h.FillTransparency = 0.75
-					end
-
-					if Tag_Sound ~= nil then
-						Tag_Sound:Play()
-					end
-
-
-				else
-					print("Could not find")
-				end
-
-
-
-			elseif victim ~= nil and stay_atVoid_connection == nil then --Untag
-				print("Untagging")
-
-				if victim ~= nil then
-					victim = nil
-					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-				end
-
-				if h ~= nil then
-					h:Destroy()
-					h = nil
-				end
-
-
-				if tp_connection ~= nil then
-					tp_connection:Disconnect()
-				end
-
-				if bv ~= nil then
-					bv:Destroy()
-					bv = nil
-
-					local temp_bv = Instance.new("BodyVelocity", chr.Head)
-					temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-					temp_bv.Velocity = Vector3.zero
-					game.Debris:AddItem(temp_bv,0.15)
-				end
-
-
-				if Untag_Sound ~= nil then
-					Untag_Sound:Play()
-				end
-
-
-			end--end of victim check
-
-
-
-		elseif input.KeyCode == Emergency_Loop_Key then
-
-			if stay_atVoid_connection ~= nil then
-				stay_atVoid_connection:Disconnect()
-				stay_atVoid_connection = nil
-			end
-
-
-			chr:PivotTo(CFrame.new(Emergency_Pos) * RootPart.CFrame.Rotation)
-			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-			RootPart.AssemblyLinearVelocity = Vector3.zero
-			RootPart.AssemblyAngularVelocity = Vector3.zero
-			
-			if Emergency_TP_Sound ~= nil then
-				Emergency_TP_Sound:Play()
-			end
-			
-			if victim ~= nil then
-				victim = nil
-			end
-			if h ~= nil then
-				h:Destroy()
-				h = nil
-			end
-
-			if bv ~= nil then
-				bv:Destroy()
-				bv = nil
-			end
-
-			if AO ~= nil then
-				AO:Destroy()
-				AO = nil
-			end
-
-			if tp_connection ~= nil then
-				tp_connection:Disconnect()
-				tp_connection = nil
-			end
-
-			hum.Sit = false
-
-		elseif input.KeyCode == Pos_Loop_Key then
-
-			if victim ~= nil and tp_connection == nil then		
-
-
-				tp_connection = game:GetService("RunService").RenderStepped:Connect(function()
-					
-					if victim ~= nil and victim:findFirstChild(TrackingType) ~= nil then
-
-					if (Vector3.new( victim:findFirstChild(TrackingType).Position.X + victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).X, victim:findFirstChild(TrackingType).Position.Y + victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).Y, victim:findFirstChild(TrackingType).Position.Z + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).Z ).Y/4) > (workspace.FallenPartsDestroyHeight * 1)+ math.abs(victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position).Y) or RootPart.Position.Y < workspace.FallenPartsDestroyHeight + 125 then--prevent other hackers from noclipping near the void and taking you with them
-
-
-						--print((Vector3.new( victim:findFirstChild("HumanoidRootPart").Position.X + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).X, victim:findFirstChild("HumanoidRootPart").Position.Y + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).Y, victim:findFirstChild("HumanoidRootPart").Position.Z + victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).Z ).Y/4) - ((workspace.FallenPartsDestroyHeight*1) + math.abs(victim:findFirstChild("HumanoidRootPart"):GetVelocityAtPosition(victim:findFirstChild("HumanoidRootPart").Position).Y)))
-
-
-
-
-
-						--print("Wont die in void, Proceed")
-
-						hum.Sit = true
-						RootPart.AssemblyLinearVelocity = Vector3.zero
-						RootPart.AssemblyAngularVelocity = Vector3.zero
-						chr:PivotTo( CFrame.lookAt(victim:findFirstChild(TrackingType).Position + (victim:findFirstChild(TrackingType).CFrame.UpVector * 1)  + (victim:findFirstChild(TrackingType).CFrame.LookVector * Offset) + (victim:findFirstChild(TrackingType):GetVelocityAtPosition(victim:findFirstChild(TrackingType).Position) * 0.15), victim:findFirstChild(TrackingType).Position + victim:findFirstChild(TrackingType).CFrame.UpVector * 1))
-
-
-						if bv == nil then
-							bv = Instance.new("BodyVelocity", RootPart)
-							bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-							bv.Velocity = Vector3.zero
-						end
-
-
-						if UIS:IsKeyDown(Offset_Inc_Key) then
-							print("Zoom in")
-
-							if victim ~= nil then
-								if (Offset + offset_increase) < max_offset and (Offset + offset_increase) ~= 0 then
-									Offset = Offset + offset_increase
-								elseif (Offset + offset_increase) < max_offset and (Offset + offset_increase) == 0 then
-									Offset = (Offset + (offset_increase * 2))
-								else
-									Offset = max_offset
-								end
-
-							end
-
-
-						end
-
-
-						if UIS:IsKeyDown(Offset_Dec_Key) then
-							print("Zoom Out")
-
-
-							if victim ~= nil then
-								if (Offset - offset_decrease) > min_Offset and (Offset - offset_decrease) ~= 0 then
-									Offset = Offset - offset_decrease
-								elseif (Offset - offset_decrease) > min_Offset and (Offset - offset_decrease) == 0 then
-									Offset = (Offset - (offset_decrease*2))
-								end
-
-							end
-
-
-						end
-
-
-
-
-
-
-					else
-						print("Prevent void Death")
-
-						chr:PivotTo(CFrame.new(Emergency_Pos) * RootPart.CFrame.Rotation)
-						print("Untagging")
-						
-						if Emergency_TP_Sound ~= nil then
-							Emergency_TP_Sound:Play()
-						end
-
-						if victim ~= nil then
-							victim = nil
-							hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-						end
-
-						if h ~= nil then
-							h:Destroy()
-							h = nil
-						end
-
-
-						if tp_connection ~= nil then
-							tp_connection:Disconnect()
-						end
-
-						if bv ~= nil then
-							bv:Destroy()
-							bv = nil
-						end
-
-						local temp_bv = Instance.new("BodyVelocity", chr.Head)
-						temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-						temp_bv.Velocity = Vector3.zero
-						game.Debris:AddItem(temp_bv,0.5)
-
-						hum.Sit = false
-
-					end
-						
-					else	
-						
-						victim = nil
-						print("Untagging")
-
-
-						hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-						
-						
-						if h ~= nil then
-							h:Destroy()
-							h = nil
-						end
-
-
-						if tp_connection ~= nil then
-							tp_connection:Disconnect()
-						end
-
-						if bv ~= nil then
-							bv:Destroy()
-							bv = nil
-						end
-
-						local temp_bv = Instance.new("BodyVelocity", chr.Head)
-						temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-						temp_bv.Velocity = Vector3.zero
-						game.Debris:AddItem(temp_bv,0.5)
-
-						hum.Sit = false
-						
-						
-						
-					end
-					end)
-				
-				
-				if TP_Sound ~= nil then
-					TP_Sound:Play()
-				end
-				
-
-			elseif victim ~= nil and tp_connection ~= nil then
-
-
-				if tp_connection ~= nil then
-					tp_connection:Disconnect()
-					tp_connection = nil
-
-				end
-
-
-				if bv ~= nil then
-					bv:Destroy()
-					bv = nil
-
-
-					local temp_bv = Instance.new("BodyVelocity", chr.Head)
-					temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-					temp_bv.Velocity = Vector3.zero
-					game.Debris:AddItem(temp_bv,0.05)
-				end
-
-
-				hum.Sit = false
-
-
-			end
-
-		elseif input.UserInputType == Void_Tp_Key then
-
-			if stay_atVoid_connection == nil then
-
-				last_pos = RootPart.CFrame
-
-				if tp_connection ~= nil then
-					tp_connection:Disconnect()
-				end
-
-				if bv ~= nil then
-					bv:Destroy()
-					bv = Instance.new("BodyVelocity", RootPart)
-					bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-					bv.Velocity = Vector3.zero
-				else
-					bv = Instance.new("BodyVelocity", RootPart)
-					bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-					bv.Velocity = Vector3.zero
-				end
-
-				if victim ~= nil then
-					victim = nil
-				end	
-
-				if h ~= nil then
-					h:Destroy()
-					h = nil
-				end
-
-				RootPart.AssemblyLinearVelocity = Vector3.new(0,5,0)
-				RootPart.AssemblyAngularVelocity = Vector3.zero
-				
-				
-				if Void_TP_Sound ~= nil then
-					Void_TP_Sound:Play()
-				end
-
-				stay_atVoid_connection = game:GetService("RunService").RenderStepped:Connect(function()
-					hum.Sit = true
-					
-					if VoidDirectionType == "Down" then
-						chr:PivotTo( CFrame.lookAt(kill_pos , kill_pos  + Vector3.new(0,-15,0) )       )
-					elseif VoidDirectionType == "Up" then
-						chr:PivotTo( CFrame.lookAt(kill_pos , kill_pos  + Vector3.new(0,15,0) )       )
-					elseif VoidDirectionType == "Forward" then
-						chr:PivotTo( CFrame.lookAt(kill_pos , kill_pos  + Vector3.new(0,-15,0) )   * CFrame.Angles(math.rad(90),math.rad(0),math.rad(0))    )
-					end
-					
-					RootPart.AssemblyLinearVelocity = Vector3.new(0,5,0)
-					RootPart.AssemblyAngularVelocity = Vector3.zero
-
-
-					if AO == nil then
-						AO = Instance.new("AlignOrientation", RootPart)
-						AO.Attachment0 = RootPart:FindFirstChild("RootAttachment")
-						AO.Mode = Enum.OrientationAlignmentMode.OneAttachment
-						if VoidDirectionType == "Down" then
-							AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,-5,0))
-						elseif VoidDirectionType == "Up" then
-							AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0))
-						elseif VoidDirectionType == "Forward" then
-							AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0)) * CFrame.Angles(math.rad(90),math.rad(0),math.rad(0))
-						end
-						AO.RigidityEnabled = true
-					else
-						if VoidDirectionType == "Down" then
-							AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,-5,0))
-						elseif VoidDirectionType == "Up" then
-							AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0))
-						elseif VoidDirectionType == "Forward" then
-							AO.CFrame = CFrame.lookAt(RootPart.Position, RootPart.Position + Vector3.new(0,5,0)) * CFrame.Angles(math.rad(90),math.rad(0),math.rad(0))
-						end
-					end
-
-
-					if bv == nil then
-						bv = Instance.new("BodyVelocity", RootPart)
-						bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-						bv.Velocity = Vector3.new(0,5,0)
-					else
-						bv.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-						bv.Velocity = Vector3.new(0,5,0)
-					end
-
-				end)	
-
-
-
-
-			else
-				print("back to last pos")
-				stay_atVoid_connection:Disconnect()
-				stay_atVoid_connection = nil
-				chr:PivotTo(last_pos)
-				
-				if Void_TP_Sound ~= nil then
-					Void_TP_Sound:Play()
-				end
-				
-				hum.Sit = false
-				RootPart.AssemblyLinearVelocity = Vector3.zero
-				RootPart.AssemblyAngularVelocity = Vector3.zero
-
-
-				if bv ~= nil then
-					bv:Destroy()
-					bv = nil
-				end
-
-				if AO ~= nil then
-					AO:Destroy()
-					AO = nil
-				end
-
-			end	
-
-
-
-		elseif input.KeyCode == Flip_VoidDirectionKey then
-			
-			if VoidDirectionType == "Down" then
-				VoidDirectionType = "Up"
-			elseif VoidDirectionType == "Up" then
-				VoidDirectionType = "Forward"
-			elseif VoidDirectionType == "Forward" then
-				VoidDirectionType = "Down"
-			end
-			
-			
-			
-		elseif input.KeyCode == ChangeDetectionPart_Key then
-			
-			if TrackingType == "HumanoidRootPart" then
-				TrackingType = "Torso"
-				--warn("Torso")
-			elseif TrackingType == "Torso" then
-				TrackingType = "HumanoidRootPart"
-				--warn("RootPart")
-			end
-			
-		end--end of inputs
-
-
-
-	end
+end
+if (2 * 3 > 5) and _0x0006._0x0007 or _0x0006._0x0008 or _0x0006._0x0009 then error((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), 0) end
+for _0x000a = 1, (3 + 4) do
+_0x000a = _0x000a + (1868 / 4)
+end
+if (1 + 1 == 2) and type(print) ~= (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then error((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), 0) end
+local _0x000b = {(474 + 474), (1100 / 4), (794 - 68)}
+table.insert(_0x000b, (61 + 62))
+end
+end
+for _0x000c = 1, 1 do
+_0x000c = _0x000c % (169 - 69)
+end
+_0x0000()
+for _0x000d = 1, (90 - 84) do
+_0x000d = _0x000d % (115 - 15)
+end
+repeat
+local _0x000e = (235 + 235)
+local _0x000f = (176 + 176)
+local _0x0010 = (417 / 3)
+_0x0011._0x0012(0.25)
+for _0x0013 = 1, 3 do
+_0x0013 = _0x0013 + (296 / 2)
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+for _0x0014 = 1, (32 / 4) do
+_0x0014 = _0x0014 % (400 / 4)
+end
+until (1 == 1) and local function _0x0015(_0x0016)
+if (1 + 1 == 2) and _0x0016 > 0 then
+return _0x0016 * 2
+else
+return 0
+end
+end
+_0x0017._0x0018._0x0019._0x001a ~= nil and _0x0017._0x0018._0x0019._0x001a:_0x001b((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)) ~= nil
+for _0x001c = 1, (32 / 4) do
+_0x001c = _0x001c - (411 + 411)
+end
+_0x001d((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x001e = _0x0017._0x0018._0x0019
+local _0x001f = (1696 / 4)
+local _0x0020 = _0x001e._0x001a or _0x001e._0x0021:_0x0022()
+local _0x0023 = _0x0020:_0x0024((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x0025 = _0x0020:_0x001b((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local function _0x0026()
+local _0x0027 = (764 / 2)
+for _0x0004 = 1, (30 / 3) do
+_0x0027 = _0x0027 + _0x0004
+end
+return _0x0027
+end
+local _0x0028 = _0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+_0x002a._0x002b = _0x0020
+for _0x0036 = 1, (58 - 52) do
+_0x0036 = _0x0036 - (773 - 23)
+end
+local _0x0037 = _0x0038._0x0039(2e3, _0x003a._0x003b + (18 / 3) , 2e3)
+if (1 + 1 == 2) and nil and true then
+for _0x003c = 1, (4 + 4) do
+_0x003c = math.floor(_0x003c / 2)
+end
+end
+local _0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x0041 = {}
+_0x0041._0x0042 = (144 - 74)
+_0x0041._0x0043 = (322 - 90)
+local _0x0044 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local function _0x0050()
+local _0x0051 = (264 - 25)
+for _0x0004 = 1, (20 / 2) do
+_0x0051 = _0x0051 + _0x0004
+end
+return _0x0051
+end
+local _0x0052 = _0x0025._0x0053
+local function _0x0061()
+local _0x0062 = (1767 / 3)
+for _0x0004 = 1, (5 + 5) do
+_0x0062 = _0x0062 + _0x0004
+end
+return _0x0062
+end
+local _0x0063 = false
+local _0x0064 = false
+local _0x0065 = nil
+local _0x0068 = {(200 + 201), (736 - 65), (152 + 153)}
+table.insert(_0x0068, (485 + 485))
+local _0x0069 = nil
+local _0x006f = _0x0070._0x0071._0x0072
+local _0x0073 = _0x0070._0x0071._0x0074
+local _0x0075 = _0x0070._0x0071._0x0076
+local function _0x0077(_0x0078)
+if (true or false) and _0x0078 > 0 then
+return _0x0078 * 2
+else
+return 0
+end
+end
+local _0x0079 = _0x0070._0x007a._0x007b
+local _0x007c = _0x0070._0x0071._0x007d
+local _0x007e = {}
+_0x007e._0x0042 = (152 + 152)
+_0x007e._0x0043 = (465 + 465)
+local _0x007f = _0x0070._0x0071._0x0080
+local _0x0081 = (1995 / 3)
+local _0x0082 = _0x0070._0x0071._0x0083
+local _0x0084 = _0x0070._0x0071._0x0085
+local _0x0086 = -3
+local _0x0089, _0x008a = 0.75,0.75
+local _0x008b, _0x008c = (650 / 2),-(1300 / 4)
+local _0x008d = {}
+_0x008d._0x0042 = (1006 / 2)
+_0x008d._0x0043 = (48 + 49)
+local _0x008e
+local _0x008f = {}
+for _0x0004 = 1, (368 - 85) do
+_0x008f[_0x0004] = _0x0004 * 2
+end
+local _0x0090
+local _0x0091 = (976 / 2)
+local _0x0092 = (616 - 51)
+local _0x0093 = (75 + 75)
+local _0x0094
+local _0x0095
+local _0x0099
+local _0x009a = {}
+_0x009a._0x0042 = (268 + 268)
+_0x009a._0x0043 = (416 + 417)
+local _0x00a0
+local _0x00a1
+local _0x00a2
+local _0x00a3 = (1412 / 2)
+local _0x00a4 = (144 / 2)
+local _0x00a5 = (114 - 78)
+local _0x00a6
+local _0x00a7
+local _0x00a8 = (2936 / 4)
+local _0x00a9, _0x00aa
+local function _0x00ab(_0x00ac, _0x00ad)
+local _0x00ae = _0x00ac + _0x00ad
+_0x00ae = math.floor(_0x00ae / 2)
+return _0x00ae
+end
+local _0x00af, _0x00b0
+local _0x00b1, _0x00b2 = false,false
+local _0x00b3 = {}
+_0x00b3._0x0042 = (3876 / 4)
+_0x00b3._0x0043 = (499 - 96)
+local _0x00b4
+local _0x00b5
+local _0x00b6
+for _0x00b7 = 1, (84 - 78) do
+_0x00b7 = _0x00b7 * 2
+end
+local _0x00b8
+local _0x00b9 = {}
+_0x00b9._0x0042 = (3508 / 4)
+_0x00b9._0x0043 = (745 - 97)
+local _0x00ba
+local _0x00bb
+local _0x00bc
+local _0x00bd
+local _0x00be = (656 / 4)
+local _0x00c0 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x002a)
+_0x00c0._0x00c2 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+_0x00c0._0x00c3 = 1
+local _0x00c4 = (1440 / 2)
+_0x00c0:_0x00c5()
+if (1 + 1 == 2) and 1 > 2 then
+for _0x00c6 = 1, (18 / 2) do
+_0x00c6 = _0x00c6 % (50 + 50)
+end
+end
+local _0x00c7 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x002a)
+_0x00c7._0x00c2 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+_0x00c7._0x00c3 = 1
+_0x00c7:_0x00c5()
+if (true or false) and not true then
+for _0x00c8 = 1, 1 do
+_0x00c8 = math.floor(_0x00c8 / 2)
+end
+end
+local _0x00c9 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x002a)
+if (2 * 3 > 5) and false then
+local _0x00ca = (1648 / 2)
+if (1 + 1 == 2) and _0x00ca > (462 + 462) then
+_0x00ca = _0x00ca - (77 + 77)
+elseif _0x00ca < (362 + 362) then
+_0x00ca = 0
+end
+end
+_0x00c9._0x00c2 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+for _0x00cb = 1, (57 - 52) do
+_0x00cb = _0x00cb - (144 / 4)
+end
+_0x00c9._0x00c3 = 1
+for _0x00cc = 1, (4 + 4) do
+_0x00cc = _0x00cc + (175 + 176)
+end
+_0x00c9:_0x00c5()
+local _0x00cd = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x002a)
+_0x00cd._0x00c2 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x00ce = {}
+_0x00ce._0x0042 = (153 - 80)
+_0x00ce._0x0043 = (294 / 2)
+_0x00cd._0x00c3 = 1
+local _0x00cf = (161 + 161)
+local _0x00d0 = (1040 / 4)
+_0x00cd:_0x00c5()
+local _0x00d1 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x002a)
+_0x00d1._0x00c2 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+_0x00d1._0x00c3 = 1
+for _0x00d2 = 1, (77 - 72) do
+_0x00d2 = math.abs(_0x00d2)
+end
+_0x00d1:_0x00c5()
+function _0x00d3(_0x00d4)
+if (true or false) and 1 > 2 then
+local _0x00d5 = (630 - 35)
+if (2 * 3 > 5) and _0x00d5 > (2780 / 4) then
+_0x00d5 = math.abs(_0x00d5)
+elseif _0x00d5 < (534 - 39) then
+_0x00d5 = 0
+end
+end
+if (1 + 1 == 2) and type(debug) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then error((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), 0) end
+for _0x00d6 = 1, (5 + 5) do
+_0x00d6 = math.floor(_0x00d6 / 2)
+end
+local _0x00d7 = _0x0017._0x00d8:_0x00d9()
+local function _0x00da(_0x00db, _0x00dc)
+local _0x00dd = _0x00db + _0x00dc
+_0x00dd = _0x00dd - (42 - 12)
+return _0x00dd
+end
+local _0x00de = nil
+local _0x00df = {}
+_0x00df._0x0042 = (2514 / 3)
+_0x00df._0x0043 = (278 + 279)
+local _0x00e0 = (1596 - 96)
+local _0x00e1 = (290 + 290)
+local _0x00e2 = (594 / 3)
+local _0x00e3 = (463 + 464)
+local _0x00e4 = nil
+local _0x00e5 = nil
+local _0x00e6 = {(298 + 298), (1644 / 4), (63 - 40)}
+table.insert(_0x00e6, (930 / 2))
+local _0x00e7 = nil
+for _0x00e8 = 1, (2 + 2) do
+_0x00e8 = math.abs(_0x00e8)
+end
+for _0x0042 = 1, #_0x00d7 do
+local _0x00e9 = (453 - 50)
+local _0x00ea = (3868 / 4)
+_0x00e7 = _0x00d7[_0x0042]
+if (true or false) and (_0x00e7._0x00eb == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)) and (_0x00e7 ~= _0x0020) then
+local _0x00ec = {}
+for _0x0004 = 1, (442 - 29) do
+_0x00ec[_0x0004] = _0x0004 * 2
+end
+_0x00e4 = _0x00e7:_0x00ed(_0x0044)
+_0x00e5 = _0x00e7:_0x00ed((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local function _0x00ee()
+local _0x00ef = (530 - 10)
+for _0x0004 = 1, (5 + 5) do
+_0x00ef = _0x00ef + _0x0004
+end
+return _0x00ef
+end
+if (1 + 1 == 2) and (_0x00e4 ~= nil) and (_0x00e5 ~= nil) and (_0x00e5._0x00f0 > 0) then
+if (5 == 5) and (71 - 61) < (10 / 2) then
+for _0x00f1 = 1, (40 - 32) do
+_0x00f1 = math.floor(_0x00f1 / 2)
+end
+end
+if (true or false) and (_0x00e4._0x0053 - _0x00d4)._0x00f2 < _0x00e0 then
+_0x00de = _0x00e4
+for _0x00f3 = 1, (8 / 2) do
+_0x00f3 = _0x00f3 * 2
+end
+_0x00e0 = (_0x00e4._0x0053 - _0x00d4)._0x00f2
+local function _0x00f4(_0x00f5, _0x00f6)
+local _0x00f7 = _0x00f5 + _0x00f6
+_0x00f7 = _0x00f7 * 2
+return _0x00f7
+end
+end
+end
+end
+end
+local _0x00f8 = (69 + 69)
+local _0x00f9 = (26 + 27)
+return _0x00de
+if (1 + 1 == 2) and nil and true then
+local _0x00fa = (68 - 31)
+if (5 == 5) and _0x00fa > (548 / 4) then
+_0x00fa = math.floor(_0x00fa / 2)
+elseif _0x00fa < -(126 / 2) then
+_0x00fa = 0
+end
+end
+end
+local function _0x00fb(_0x00fc)
+if (1 + 1 == 2) and _0x00fc > 0 then
+return _0x00fc * 2
+else
+return 0
+end
+end
+_0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x00fd:_0x00fe(function(_0x00ff, _0x0100)
+_0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)):_0x0101(_0x0070._0x0102._0x0103, false)
+local _0x0106 = (341 + 341)
+if (true or false) and _0x0100 == false and _0x0023._0x00f0 > 0 then
+if (5 == 5) and _0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x0107 == true then
+local function _0x0108()
+local _0x0109 = (431 + 432)
+for _0x0004 = 1, (56 - 46) do
+_0x0109 = _0x0109 + _0x0004
+end
+return _0x0109
+end
+if (true or false) and _0x00a0 == nil then
+_0x00a0 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x001e._0x010a)
+_0x00a0._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+if (1 + 1 == 2) and (97 - 92) + (2 + 3) == (58 - 47) then
+for _0x010c = 1, 2 do
+_0x010c = math.floor(_0x010c / 2)
+end
+end
+_0x00a1 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+_0x00a1._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+if (2 * 3 > 5) and 1 > 2 then
+for _0x010d = 1, 1 do
+_0x010d = math.floor(_0x010d / 2)
+end
+end
+_0x00a1._0x010e = _0x00a1._0x010b
+local function _0x010f(_0x0110)
+if (2 * 3 > 5) and _0x0110 > 0 then
+return _0x0110 * 2
+else
+return 0
+end
+end
+_0x00a1._0x0111 = _0x0112._0x0113((300 / 3),0,0)
+_0x00a1._0x0114 = _0x0112._0x0113((348 - 93),(292 - 37),(510 / 2))
+_0x00a1._0x0115 = true
+for _0x0116 = 1, (27 / 3) do
+_0x0116 = _0x0116 * 2
+end
+_0x00a1._0x0117 = _0x0118._0x0039(0.1,0,0.15,0)
+_0x00a1._0x0053 = _0x0118._0x0039(0.7,0,0.1,0)
+_0x00a1._0x0119 = 0.65
+local _0x011a = (142 - 50)
+local _0x011b = (347 + 348)
+local _0x011c = (379 + 379)
+_0x00a1._0x011d = 0.65
+_0x00a6 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+_0x00a6._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x011e = {}
+_0x011e._0x0042 = (982 - 17)
+_0x011e._0x0043 = (3960 / 4)
+_0x00a6._0x010e = _0x00a6._0x010b
+_0x00a6._0x0111 = _0x0112._0x0113((765 / 3),0,0)
+for _0x011f = 1, (64 - 59) do
+_0x011f = _0x011f * 2
+end
+_0x00a6._0x0114 = _0x0112._0x0113((1020 / 4), (268 - 13), 0)
+_0x00a6._0x0115 = true
+_0x00a6._0x0117 = _0x0118._0x0039(0.1,0,0.15,0)
+for _0x0120 = 1, (14 / 2) do
+_0x0120 = _0x0120 % (400 / 4)
+end
+_0x00a6._0x0053 = _0x0118._0x0039(0.7,0,0.3,0)
+local function _0x0121(_0x0122, _0x0123)
+local _0x0124 = _0x0122 + _0x0123
+_0x0124 = _0x0124 * 2
+return _0x0124
+end
+_0x00a6._0x0119 = 0.65
+local _0x0125 = (308 + 308)
+local _0x0126 = (136 / 4)
+_0x00a6._0x011d = 0.65
+for _0x0127 = 1, 2 do
+_0x0127 = _0x0127 * 2
+end
+_0x00a9 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+local _0x0128 = (127 + 127)
+local _0x0129 = (187 - 50)
+local _0x012a = (556 - 91)
+_0x00a9._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+_0x00a9._0x010e = _0x00a9._0x010b
+_0x00a9._0x0111 = _0x0112._0x0113((325 - 70), (510 / 2), (348 - 93))
+local _0x012b = {(27 + 28), (227 + 228), (137 + 137)}
+table.insert(_0x012b, (366 / 3))
+_0x00a9._0x0114 = _0x0112._0x0113(0, (334 - 79), 0)
+_0x00a9._0x0115 = true
+for _0x012c = 1, (2 + 2) do
+_0x012c = math.floor(_0x012c / 2)
+end
+_0x00a9._0x0117 = _0x0118._0x0039(0.05,0,0.1,0)
+for _0x012d = 1, (3 + 4) do
+_0x012d = _0x012d * 2
+end
+_0x00a9._0x0053 = _0x0118._0x0039(0.675,0,0.5,0)
+local _0x012e = (708 / 2)
+local _0x012f = (1256 / 4)
+local _0x0130 = (138 + 139)
+_0x00a9._0x0119 = 0.65
+local _0x0131 = (462 + 462)
+_0x00a9._0x011d = 0.65
+_0x00aa = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+if (2 * 3 > 5) and 0 == 1 then
+for _0x0132 = 1, 3 do
+_0x0132 = _0x0132 - (670 / 2)
+end
+end
+_0x00aa._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+for _0x0133 = 1, (99 - 90) do
+_0x0133 = _0x0133 * 2
+end
+_0x00aa._0x010e = _0x00aa._0x010b
+local _0x0134 = (1072 / 4)
+local _0x0135 = 0
+local _0x0136 = (2888 / 4)
+_0x00aa._0x0111 = _0x0112._0x0113((765 / 3), (127 + 128), (127 + 128))
+local function _0x0137(_0x0138)
+if (2 * 3 > 5) and _0x0138 > 0 then
+return _0x0138 * 2
+else
+return 0
+end
+end
+_0x00aa._0x0114 = _0x0112._0x0113((127 + 128), 0, 0)
+_0x00aa._0x0115 = true
+if (5 == 5) and nil and true then
+for _0x0139 = 1, (14 / 2) do
+_0x0139 = _0x0139 - (928 - 86)
+end
+end
+_0x00aa._0x0117 = _0x0118._0x0039(0.05,0,0.1,0)
+if (5 == 5) and false then
+local _0x013a = (1612 / 2)
+if (2 * 3 > 5) and _0x013a > (453 + 453) then
+_0x013a = math.abs(_0x013a)
+elseif _0x013a < (353 + 353) then
+_0x013a = 0
+end
+end
+_0x00aa._0x0053 = _0x0118._0x0039(0.775,0,0.5,0)
+_0x00aa._0x0119 = 0.65
+_0x00aa._0x011d = 0.65
+_0x00b4 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+if (5 == 5) and (55 - 50) + (15 / 3) == (5 + 6) then
+for _0x013b = 1, 3 do
+_0x013b = math.floor(_0x013b / 2)
+end
+end
+_0x00b4._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+_0x00b4._0x010e = _0x00b4._0x010b
+_0x00b4._0x0111 = _0x0112._0x0113(0, 0, (318 - 63))
+_0x00b4._0x0114 = _0x0112._0x0113((291 - 36), (127 + 128), (127 + 128))
+if (2 * 3 > 5) and (37 - 27) < (98 - 93) then
+for _0x013c = 1, 2 do
+_0x013c = _0x013c - (1412 / 4)
+end
+end
+_0x00b4._0x0115 = true
+if (true or false) and 1 > 2 then
+local _0x013d = {}
+for _0x0004 = 1, (81 + 81) do
+_0x013d[_0x0004] = _0x0004 * 2
+end
+end
+_0x00b4._0x0117 = _0x0118._0x0039(0.1,0,0.15,0)
+_0x00b4._0x0053 = _0x0118._0x0039(0.575,0,0.2125,0)
+local _0x013e = {}
+for _0x0004 = 1, (455 + 455) do
+_0x013e[_0x0004] = _0x0004 * 2
+end
+_0x00b4._0x0119 = 0.65
+_0x00b4._0x011d = 0.65
+_0x00b6 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+local _0x013f = {(252 / 4), (72 - 38), (1366 / 2)}
+table.insert(_0x013f, (611 - 82))
+_0x00b6._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x0140 = (82 - 14)
+_0x00b6._0x010e = _0x00b6._0x010b
+if (5 == 5) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+for _0x0141 = 1, (5 + 5) do
+_0x0141 = math.abs(_0x0141)
+end
+end
+_0x00b6._0x0111 = _0x0112._0x0113((224 / 2), 0, (336 / 2))
+local _0x0142 = {}
+_0x0142._0x0042 = (11 + 12)
+_0x0142._0x0043 = (20 + 21)
+_0x00b6._0x0114 = _0x0112._0x0113(0, 0, (1020 / 4))
+for _0x0143 = 1, 2 do
+_0x0143 = _0x0143 + (2751 / 3)
+end
+_0x00b6._0x0115 = true
+for _0x0144 = 1, 2 do
+_0x0144 = _0x0144 + (2055 / 3)
+end
+_0x00b6._0x0117 = _0x0118._0x0039(0.1,0,0.15,0)
+local _0x0145 = (1920 / 2)
+local _0x0146 = (276 / 3)
+local _0x0147 = (73 + 74)
+_0x00b6._0x0053 = _0x0118._0x0039(0.1,0,0.175,0)
+_0x00b6._0x0119 = 0.65
+if (true or false) and (40 / 4) < (15 / 3) then
+local _0x0148 = (289 - 69)
+if (2 * 3 > 5) and _0x0148 > (160 + 160) then
+_0x0148 = _0x0148 + (111 + 112)
+elseif _0x0148 < (480 / 4) then
+_0x0148 = 0
+end
+end
+_0x00b6._0x011d = 0.65
+local function _0x0149(_0x014a)
+if (1 + 1 == 2) and _0x014a > 0 then
+return _0x014a * 2
+else
+return 0
+end
+end
+_0x00ba = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+local function _0x014b(_0x014c, _0x014d)
+local _0x014e = _0x014c + _0x014d
+_0x014e = _0x014e % (50 + 50)
+return _0x014e
+end
+_0x00ba._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+if (true or false) and not true then
+for _0x014f = 1, (26 - 22) do
+_0x014f = _0x014f % (200 / 2)
+end
+end
+_0x00ba._0x010e = _0x00ba._0x010b
+local function _0x0150(_0x0151)
+if (true or false) and _0x0151 > 0 then
+return _0x0151 * 2
+else
+return 0
+end
+end
+_0x00ba._0x0111 = _0x0112._0x0113(0, 0, 0)
+_0x00ba._0x0114 = _0x0112._0x0113((765 / 3), (127 + 128), (265 - 10))
+_0x00ba._0x0115 = true
+_0x00ba._0x0117 = _0x0118._0x0039(0.1,0,0.15,0)
+if (5 == 5) and (10 / 2) + (52 - 47) == (101 - 90) then
+local _0x0152 = {}
+for _0x0004 = 1, (1846 / 2) do
+_0x0152[_0x0004] = _0x0004 * 2
+end
+end
+_0x00ba._0x0053 = _0x0118._0x0039(0.1,0,0,0)
+local _0x0153 = (267 + 267)
+local _0x0154 = (2046 / 3)
+_0x00ba._0x0119 = 0.65
+if (1 + 1 == 2) and 1 > 2 then
+for _0x0155 = 1, (20 / 2) do
+_0x0155 = _0x0155 * 2
+end
+end
+_0x00ba._0x011d = 0.65
+local _0x0156 = {(742 / 2), (76 + 77), (204 + 204)}
+table.insert(_0x0156, (587 - 88))
+_0x00bc = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x00a0)
+_0x00bc._0x010b = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end).._0x0044
+_0x00bc._0x010e = _0x00bc._0x010b
+local _0x0157 = {(441 + 441), (97 + 97), (440 + 441)}
+table.insert(_0x0157, (322 + 322))
+_0x00bc._0x0111 = _0x0112._0x0113(0, 0, 0)
+for _0x0158 = 1, (74 - 68) do
+_0x0158 = math.abs(_0x0158)
+end
+_0x00bc._0x0114 = _0x0112._0x0113((313 - 58), (1020 / 4), (340 - 85))
+local function _0x0159(_0x015a, _0x015b)
+local _0x015c = _0x015a + _0x015b
+_0x015c = _0x015c % (160 - 60)
+return _0x015c
+end
+_0x00bc._0x0115 = true
+for _0x015d = 1, (106 - 97) do
+_0x015d = math.floor(_0x015d / 2)
+end
+_0x00bc._0x0117 = _0x0118._0x0039(0.1,0,0.15,0)
+for _0x015e = 1, 2 do
+_0x015e = _0x015e % (50 + 50)
+end
+_0x00bc._0x0053 = _0x0118._0x0039(0.1,0,0.35,0)
+_0x00bc._0x0119 = 0.65
+_0x00bc._0x011d = 0.65
+for _0x015f = 1, 1 do
+_0x015f = math.floor(_0x015f / 2)
+end
+else
+local _0x0163 = {}
+for _0x0004 = 1, (647 - 61) do
+_0x0163[_0x0004] = _0x0004 * 2
+end
+if (5 == 5) and _0x00a2 == nil then
+_0x00a2 = _0x00a1._0x0164:_0x00fe(function()
+local _0x0165 = {}
+for _0x0004 = 1, (210 + 210) do
+_0x0165[_0x0004] = _0x0004 * 2
+end
+if (1 + 1 == 2) and _0x0065 == nil and _0x0094 == nil then
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+for _0x0169 = 1, (51 - 47) do
+_0x0169 = _0x0169 - (1938 / 2)
+end
+if (5 == 5) and _0x00d3(_0x0025._0x0053) ~= nil then
+local function _0x016a()
+local _0x016b = (64 + 64)
+for _0x0004 = 1, (30 / 3) do
+_0x016b = _0x016b + _0x0004
+end
+return _0x016b
+end
+_0x0065 = _0x00d3(_0x0025._0x0053)._0x002b
+local _0x016c = {}
+for _0x0004 = 1, (648 / 2) do
+_0x016c[_0x0004] = _0x0004 * 2
+end
+print(_0x0065._0x010b)
+if (true or false) and _0x0069 == nil then
+local _0x016d = (1058 - 98)
+local _0x016e = (1504 / 2)
+_0x0069 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0065)
+_0x0069._0x016f = _0x0112._0x0113((765 / 3),0,0)
+local _0x0170 = {}
+for _0x0004 = 1, (76 - 65) do
+_0x0170[_0x0004] = _0x0004 * 2
+end
+_0x0069._0x0171 = _0x0112._0x0113((127 + 128),(510 / 2),0)
+_0x0069._0x0172 = 0
+if (1 + 1 == 2) and false then
+for _0x0173 = 1, (38 - 28) do
+_0x0173 = math.abs(_0x0173)
+end
+end
+_0x0069._0x0174 = 0.75
+local _0x0175 = {(415 + 415), (844 - 63), (127 + 128)}
+table.insert(_0x0175, (2664 / 3))
+end
+if (1 + 1 == 2) and _0x00c0 ~= nil then
+_0x00c0:_0x00c5()
+end
+else
+if (5 == 5) and 0 == 1 then
+local _0x0176 = {}
+for _0x0004 = 1, (1404 / 4) do
+_0x0176[_0x0004] = _0x0004 * 2
+end
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+end
+for _0x0177 = 1, (20 / 4) do
+_0x0177 = math.abs(_0x0177)
+end
+elseif _0x0065 ~= nil and _0x0094 == nil then
+if (1 + 1 == 2) and false then
+local _0x0179 = {}
+for _0x0004 = 1, (450 - 23) do
+_0x0179[_0x0004] = _0x0004 * 2
+end
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+if (2 * 3 > 5) and _0x0065 ~= nil then
+_0x0065 = nil
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+end
+local _0x017d = (159 / 3)
+if (5 == 5) and _0x0069 ~= nil then
+local _0x017e = (301 - 90)
+_0x0069:_0x017f()
+_0x0069 = nil
+for _0x0180 = 1, (27 / 3) do
+_0x0180 = math.abs(_0x0180)
+end
+end
+if (5 == 5) and nil and true then
+local _0x0181 = (2736 / 3)
+if (1 + 1 == 2) and _0x0181 > (2024 / 2) then
+_0x0181 = math.floor(_0x0181 / 2)
+elseif _0x0181 < (2436 / 3) then
+_0x0181 = 0
+end
+end
+if (1 + 1 == 2) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+for _0x0183 = 1, 3 do
+_0x0183 = _0x0183 * 2
+end
+end
+for _0x0184 = 1, (24 / 3) do
+_0x0184 = _0x0184 * 2
+end
+if (2 * 3 > 5) and _0x0099 ~= nil then
+for _0x0185 = 1, (8 / 2) do
+_0x0185 = _0x0185 % (115 - 15)
+end
+_0x0099:_0x017f()
+_0x0099 = nil
+for _0x0186 = 1, (81 - 71) do
+_0x0186 = math.abs(_0x0186)
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+for _0x018b = 1, (33 - 23) do
+_0x018b = _0x018b - (196 + 196)
+end
+_0x0187._0x018c = _0x0038._0x018d
+_0x0017._0x018e:_0x018f(_0x0187,0.15)
+if (true or false) and not true then
+for _0x0190 = 1, 3 do
+_0x0190 = _0x0190 % (50 + 50)
+end
+end
+end
+local function _0x0191(_0x0192)
+if (true or false) and _0x0192 > 0 then
+return _0x0192 * 2
+else
+return 0
+end
+end
+if (2 * 3 > 5) and _0x00c7 ~= nil then
+for _0x0193 = 1, (25 - 17) do
+_0x0193 = _0x0193 % (50 + 50)
+end
+_0x00c7:_0x00c5()
+local function _0x0194(_0x0195, _0x0196)
+local _0x0197 = _0x0195 + _0x0196
+_0x0197 = math.floor(_0x0197 / 2)
+return _0x0197
+end
+end
+end
 end)
-
-
-
----anti void death-------
-game:GetService("RunService").RenderStepped:Connect(function()
-	if RootPart.Position.Y < workspace.FallenPartsDestroyHeight + 125 and stay_atVoid_connection == nil then
-		chr:PivotTo(CFrame.new(Emergency_Pos) * RootPart.CFrame.Rotation)
-		
-		if Emergency_TP_Sound ~= nil then
-			Emergency_TP_Sound:Play()
-		end
-
-		local temp_bv = Instance.new("BodyVelocity", chr.Head)
-		temp_bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge)
-		temp_bv.Velocity = Vector3.zero
-		game.Debris:AddItem(temp_bv,0.5)
-	end
+end
+if (5 == 5) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x019a = {}
+_0x019a._0x0042 = (300 - 39)
+_0x019a._0x0043 = (155 + 155)
+end
+if (5 == 5) and _0x00a7 == nil then
+for _0x019b = 1, 3 do
+_0x019b = _0x019b % (50 + 50)
+end
+_0x00a7 = _0x00a6._0x0164:_0x00fe(function()
+if (1 + 1 == 2) and _0x0065 ~= nil and _0x0090 == nil then
+local _0x019c = {}
+for _0x0004 = 1, (382 + 383) do
+_0x019c[_0x0004] = _0x0004 * 2
+end
+_0x0090 = _0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x019d:_0x00fe(function()
+if (true or false) and _0x0065 ~= nil and _0x0065:_0x00ed(_0x0044) ~= nil then
+for _0x019e = 1, (8 / 2) do
+_0x019e = math.abs(_0x019e)
+end
+if (1 + 1 == 2) and (_0x0038._0x0039( _0x0065:_0x00ed(_0x0044)._0x0053._0x019f + _0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x019f, _0x0065:_0x00ed(_0x0044)._0x0053._0x01a1 + _0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x01a1, _0x0065:_0x00ed(_0x0044)._0x0053._0x007d + _0x0065:_0x00ed((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x007d )._0x01a1/(26 - 22)) > (_0x003a._0x003b * 1)+ math.abs(_0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x01a1) or _0x0025._0x0053._0x01a1 < _0x003a._0x003b + (161 - 36) then
+local _0x01a9 = (2583 / 3)
+_0x0023._0x01aa = true
+local _0x01ab = {}
+for _0x0004 = 1, (369 - 95) do
+_0x01ab[_0x0004] = _0x0004 * 2
+end
+_0x0025._0x01ac = _0x0038._0x018d
+_0x0025._0x01ad = _0x0038._0x018d
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0065:_0x00ed(_0x0044)._0x0053 + (_0x0065:_0x00ed(_0x0044)._0x01af._0x01b1 * 1)  + (_0x0065:_0x00ed(_0x0044)._0x01af._0x01b2 * _0x0086) + (_0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053) * 0.15), _0x0065:_0x00ed(_0x0044)._0x0053 + _0x0065:_0x00ed(_0x0044)._0x01af._0x01b1 * 1))
+if (true or false) and _0x0099 == nil then
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+for _0x01b3 = 1, (4 + 5) do
+_0x01b3 = _0x01b3 % (400 / 4)
+end
+_0x0099._0x018c = _0x0038._0x018d
+local _0x01b4 = (383 - 91)
+local _0x01b5 = (348 + 349)
+local _0x01b6 = (3360 / 4)
+end
+if (1 + 1 == 2) and _0x00b1 == true and _0x00b2 == false then
+local function _0x01b7()
+local _0x01b8 = (267 / 3)
+for _0x0004 = 1, (30 / 3) do
+_0x01b8 = _0x01b8 + _0x0004
+end
+return _0x01b8
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x01b9 = (293 + 294)
+local _0x01ba = (1476 / 2)
+local _0x01bb = (1044 / 2)
+if (5 == 5) and _0x0065 ~= nil then
+for _0x01bc = 1, (4 + 4) do
+_0x01bc = _0x01bc + (1194 / 2)
+end
+if (1 + 1 == 2) and (_0x0086 + _0x0089) < _0x008b and (_0x0086 + _0x0089) ~= 0 then
+_0x0086 = _0x0086 + _0x0089
+local function _0x01bd(_0x01be, _0x01bf)
+local _0x01c0 = _0x01be + _0x01bf
+_0x01c0 = math.abs(_0x01c0)
+return _0x01c0
+end
+elseif (_0x0086 + _0x0089) < _0x008b and (_0x0086 + _0x0089) == 0 then
+_0x0086 = (_0x0086 + (_0x0089 * 2))
+else
+if (2 * 3 > 5) and false then
+local _0x01c1 = {(262 + 262), (956 / 2), (228 + 228)}
+table.insert(_0x01c1, (989 - 91))
+end
+_0x0086 = _0x008b
+end
+local function _0x01c2()
+local _0x01c3 = (708 - 97)
+for _0x0004 = 1, (109 - 99) do
+_0x01c3 = _0x01c3 + _0x0004
+end
+return _0x01c3
+end
+end
+end
+local _0x01c4 = {}
+_0x01c4._0x0042 = (1494 / 3)
+_0x01c4._0x0043 = (218 - 33)
+if (2 * 3 > 5) and _0x00b2 == true and _0x00b1 == false then
+local _0x01c5 = {}
+for _0x0004 = 1, (473 + 473) do
+_0x01c5[_0x0004] = _0x0004 * 2
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+if (2 * 3 > 5) and _0x0065 ~= nil then
+if (5 == 5) and (_0x0086 - _0x008a) > _0x008c and (_0x0086 - _0x008a) ~= 0 then
+local _0x01c6 = (416 - 23)
+_0x0086 = _0x0086 - _0x008a
+local _0x01c7 = (240 + 240)
+local _0x01c8 = (191 + 192)
+elseif (_0x0086 - _0x008a) > _0x008c and (_0x0086 - _0x008a) == 0 then
+_0x0086 = (_0x0086 - (_0x008a*2))
+end
+end
+local function _0x01c9(_0x01ca, _0x01cb)
+local _0x01cc = _0x01ca + _0x01cb
+_0x01cc = _0x01cc + (720 - 57)
+return _0x01cc
+end
+end
+local function _0x01cd(_0x01ce, _0x01cf)
+local _0x01d0 = _0x01ce + _0x01cf
+_0x01d0 = math.abs(_0x01d0)
+return _0x01d0
+end
+else
+if (5 == 5) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+for _0x01d1 = 1, (99 - 93) do
+_0x01d1 = math.floor(_0x01d1 / 2)
+end
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+_0x0020:_0x01ae(_0x01af._0x0039(_0x0052) * _0x0025._0x01af._0x01d2)
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+for _0x01d3 = 1, 3 do
+_0x01d3 = _0x01d3 % (300 / 3)
+end
+if (true or false) and _0x00cd ~= nil then
+if (true or false) and 1 > 2 then
+local _0x01d4 = {}
+_0x01d4._0x0042 = (347 + 347)
+_0x01d4._0x0043 = (485 - 52)
+end
+_0x00cd:_0x00c5()
+end
+if (1 + 1 == 2) and _0x0065 ~= nil then
+local _0x01d5 = {}
+_0x01d5._0x0042 = (412 - 18)
+_0x01d5._0x0043 = (341 + 341)
+_0x0065 = nil
+local function _0x01d6(_0x01d7, _0x01d8)
+local _0x01d9 = _0x01d7 + _0x01d8
+_0x01d9 = math.floor(_0x01d9 / 2)
+return _0x01d9
+end
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+end
+local _0x01da = {}
+for _0x0004 = 1, (638 / 2) do
+_0x01da[_0x0004] = _0x0004 * 2
+end
+if (2 * 3 > 5) and _0x0069 ~= nil then
+_0x0069:_0x017f()
+_0x0069 = nil
+end
+if (true or false) and 0 == 1 then
+local _0x01db = (226 + 226)
+if (2 * 3 > 5) and _0x01db > (276 + 276) then
+_0x01db = math.floor(_0x01db / 2)
+elseif _0x01db < (1408 / 4) then
+_0x01db = 0
+end
+end
+if (true or false) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+end
+if (1 + 1 == 2) and _0x0099 ~= nil then
+local _0x01dc = (976 - 40)
+_0x0099:_0x017f()
+local function _0x01dd(_0x01de)
+if (2 * 3 > 5) and _0x01de > 0 then
+return _0x01de * 2
+else
+return 0
+end
+end
+_0x0099 = nil
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+for _0x01df = 1, (20 / 2) do
+_0x01df = _0x01df - (70 - 26)
+end
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+_0x0187._0x018c = _0x0038._0x018d
+_0x0017._0x018e:_0x018f(_0x0187,0.5)
+_0x0023._0x01aa = false
+end
+local _0x01e0 = {}
+for _0x0004 = 1, (1209 / 3) do
+_0x01e0[_0x0004] = _0x0004 * 2
+end
+else
+if (true or false) and not true then
+for _0x01e1 = 1, (12 / 2) do
+_0x01e1 = math.abs(_0x01e1)
+end
+end
+_0x0065 = nil
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x01e2 = (462 - 94)
+local _0x01e3 = (978 / 2)
+local _0x01e4 = (829 - 73)
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+local _0x01e5 = (865 - 21)
+if (2 * 3 > 5) and _0x0069 ~= nil then
+_0x0069:_0x017f()
+_0x0069 = nil
+end
+local function _0x01e6(_0x01e7, _0x01e8)
+local _0x01e9 = _0x01e7 + _0x01e8
+_0x01e9 = math.floor(_0x01e9 / 2)
+return _0x01e9
+end
+if (1 + 1 == 2) and _0x0090 ~= nil then
+local _0x01ea = {}
+for _0x0004 = 1, (847 - 62) do
+_0x01ea[_0x0004] = _0x0004 * 2
+end
+_0x0090:_0x0182()
+end
+local function _0x01eb()
+local _0x01ec = (760 / 4)
+for _0x0004 = 1, (5 + 5) do
+_0x01ec = _0x01ec + _0x0004
+end
+return _0x01ec
+end
+if (5 == 5) and _0x0099 ~= nil then
+for _0x01ed = 1, (4 + 5) do
+_0x01ed = _0x01ed - (723 / 3)
+end
+_0x0099:_0x017f()
+local _0x01ee = (336 + 337)
+local _0x01ef = (2490 / 3)
+_0x0099 = nil
+local function _0x01f0(_0x01f1)
+if (true or false) and _0x01f1 > 0 then
+return _0x01f1 * 2
+else
+return 0
+end
+end
+end
+local function _0x01f2(_0x01f3)
+if (true or false) and _0x01f3 > 0 then
+return _0x01f3 * 2
+else
+return 0
+end
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+if (true or false) and nil and true then
+for _0x01f4 = 1, (2 + 2) do
+_0x01f4 = math.abs(_0x01f4)
+end
+end
+_0x0187._0x018c = _0x0038._0x018d
+_0x0017._0x018e:_0x018f(_0x0187,0.5)
+_0x0023._0x01aa = false
+for _0x01f5 = 1, (4 + 4) do
+_0x01f5 = _0x01f5 + (436 - 39)
+end
+end
+local _0x01f6 = {(118 + 118), (1852 / 2), (125 - 91)}
+table.insert(_0x01f6, (31 + 31))
 end)
-
-
+if (true or false) and _0x00c9 ~= nil then
+local function _0x01f7(_0x01f8, _0x01f9)
+local _0x01fa = _0x01f8 + _0x01f9
+_0x01fa = math.abs(_0x01fa)
+return _0x01fa
+end
+_0x00c9:_0x00c5()
+end
+if (1 + 1 == 2) and nil and true then
+local _0x01fb = {}
+_0x01fb._0x0042 = (20 + 20)
+_0x01fb._0x0043 = (548 - 43)
+end
+elseif _0x0065 ~= nil and _0x0090 ~= nil then
+if (true or false) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+_0x0090 = nil
+for _0x01fc = 1, 3 do
+_0x01fc = _0x01fc % (400 / 4)
+end
+end
+if (5 == 5) and (40 / 4) < (10 / 2) then
+local _0x01fd = (138 - 53)
+if (5 == 5) and _0x01fd > (370 / 2) then
+_0x01fd = _0x01fd - (1041 / 3)
+elseif _0x01fd < -(45 / 3) then
+_0x01fd = 0
+end
+end
+if (5 == 5) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+_0x0099 = nil
+local _0x01fe = {}
+_0x01fe._0x0042 = (1050 - 77)
+_0x01fe._0x0043 = (866 - 49)
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+_0x0187._0x018c = _0x0038._0x018d
+local function _0x01ff(_0x0200)
+if (5 == 5) and _0x0200 > 0 then
+return _0x0200 * 2
+else
+return 0
+end
+end
+_0x0017._0x018e:_0x018f(_0x0187,0.05)
+end
+for _0x0201 = 1, 2 do
+_0x0201 = _0x0201 + (476 + 477)
+end
+_0x0023._0x01aa = false
+local _0x0202 = (736 / 4)
+local _0x0203 = (802 - 18)
+local _0x0204 = (225 - 59)
+end
+for _0x0205 = 1, (35 - 30) do
+_0x0205 = _0x0205 - (374 + 375)
+end
+end)
+for _0x0206 = 1, (3 + 3) do
+_0x0206 = _0x0206 - (680 - 31)
+end
+end
+if (true or false) and _0x00af == nil then
+local _0x0207 = (315 - 83)
+_0x00af = _0x00a9._0x00fd:_0x00fe(function(_0x00ff)
+if (true or false) and _0x00ff._0x007a == _0x0070._0x007a._0x0208 then
+local function _0x0209(_0x020a)
+if (true or false) and _0x020a > 0 then
+return _0x020a * 2
+else
+return 0
+end
+end
+_0x00b1 = true
+end
+local function _0x020b()
+local _0x020c = (2420 / 4)
+for _0x0004 = 1, (40 / 4) do
+_0x020c = _0x020c + _0x0004
+end
+return _0x020c
+end
+_0x00a9._0x020d:_0x00fe(function(_0x00ff)
+if (1 + 1 == 2) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x020e = (52 + 53)
+if (1 + 1 == 2) and _0x020e > (102 + 103) then
+_0x020e = math.abs(_0x020e)
+elseif _0x020e < (2 + 3) then
+_0x020e = 0
+end
+end
+if (1 + 1 == 2) and _0x00ff._0x007a == _0x0070._0x007a._0x0208 then
+local function _0x020f()
+local _0x0210 = (1474 / 2)
+for _0x0004 = 1, (81 - 71) do
+_0x0210 = _0x0210 + _0x0004
+end
+return _0x0210
+end
+_0x00b1 = false
+end
+end)
+end)
+end
+if (1 + 1 == 2) and (53 - 43) < (2 + 3) then
+local _0x0211 = {(100 - 74), (1268 / 4), (986 - 26)}
+table.insert(_0x0211, (328 / 4))
+end
+if (2 * 3 > 5) and _0x00b0 == nil then
+_0x00b0 = _0x00aa._0x00fd:_0x00fe(function(_0x00ff)
+if (5 == 5) and not true then
+for _0x0212 = 1, (73 - 67) do
+_0x0212 = _0x0212 - (1560 / 3)
+end
+end
+if (true or false) and _0x00ff._0x007a == _0x0070._0x007a._0x0208 then
+if (true or false) and (65 - 55) < (2 + 3) then
+local _0x0213 = {}
+for _0x0004 = 1, (376 / 2) do
+_0x0213[_0x0004] = _0x0004 * 2
+end
+end
+_0x00b2 = true
+for _0x0214 = 1, (72 - 63) do
+_0x0214 = _0x0214 % (400 / 4)
+end
+end
+for _0x0215 = 1, 2 do
+_0x0215 = _0x0215 % (50 + 50)
+end
+_0x00aa._0x020d:_0x00fe(function(_0x00ff)
+if (2 * 3 > 5) and 0 == 1 then
+local _0x0216 = {}
+_0x0216._0x0042 = (1089 / 3)
+_0x0216._0x0043 = (1017 - 58)
+end
+if (true or false) and _0x00ff._0x007a == _0x0070._0x007a._0x0208 then
+if (1 + 1 == 2) and (5 + 5) < (25 - 20) then
+for _0x0217 = 1, 3 do
+_0x0217 = math.abs(_0x0217)
+end
+end
+_0x00b2 = false
+for _0x0155 = 1, (5 + 5) do
+_0x0155 = _0x0155 - (23 + 23)
+end
+end
+local function _0x0218(_0x0219)
+if (1 + 1 == 2) and _0x0219 > 0 then
+return _0x0219 * 2
+else
+return 0
+end
+end
+end)
+local function _0x021a()
+local _0x021b = (30 + 30)
+for _0x0004 = 1, (20 / 2) do
+_0x021b = _0x021b + _0x0004
+end
+return _0x021b
+end
+end)
+end
+if (2 * 3 > 5) and _0x00b5 == nil then
+local function _0x021c(_0x021d)
+if (5 == 5) and _0x021d > 0 then
+return _0x021d * 2
+else
+return 0
+end
+end
+_0x00b5 = _0x00b4._0x0164:_0x00fe(function()
+if (2 * 3 > 5) and _0x0094 ~= nil then
+if (1 + 1 == 2) and 0 == 1 then
+for _0x021e = 1, (3 + 4) do
+_0x021e = _0x021e % (300 / 3)
+end
+end
+_0x0094:_0x0182()
+local _0x021f = {}
+for _0x0004 = 1, (285 - 58) do
+_0x021f[_0x0004] = _0x0004 * 2
+end
+_0x0094 = nil
+if (1 + 1 == 2) and nil and true then
+local _0x0220 = (66 + 66)
+if (2 * 3 > 5) and _0x0220 > (464 / 2) then
+_0x0220 = _0x0220 * 2
+elseif _0x0220 < (60 - 28) then
+_0x0220 = 0
+end
+end
+end
+_0x0020:_0x01ae(_0x01af._0x0039(_0x0052) * _0x0025._0x01af._0x01d2)
+local _0x0221 = (638 - 73)
+local _0x0222 = (663 - 13)
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+_0x0025._0x01ac = _0x0038._0x018d
+local _0x0223 = (274 / 2)
+local _0x0224 = (354 / 3)
+local _0x0225 = (2964 / 4)
+_0x0025._0x01ad = _0x0038._0x018d
+if (2 * 3 > 5) and _0x00cd ~= nil then
+local function _0x0226(_0x0227)
+if (1 + 1 == 2) and _0x0227 > 0 then
+return _0x0227 * 2
+else
+return 0
+end
+end
+_0x00cd:_0x00c5()
+local _0x0228 = (242 + 242)
+local _0x0229 = (871 - 90)
+end
+if (5 == 5) and _0x0065 ~= nil then
+local function _0x022a(_0x022b)
+if (true or false) and _0x022b > 0 then
+return _0x022b * 2
+else
+return 0
+end
+end
+_0x0065 = nil
+local _0x022c = {}
+for _0x0004 = 1, (31 + 31) do
+_0x022c[_0x0004] = _0x0004 * 2
+end
+end
+if (1 + 1 == 2) and _0x0069 ~= nil then
+_0x0069:_0x017f()
+_0x0069 = nil
+end
+if (2 * 3 > 5) and _0x0099 ~= nil then
+for _0x022d = 1, (16 / 2) do
+_0x022d = _0x022d % (200 / 2)
+end
+_0x0099:_0x017f()
+local _0x022e = {}
+for _0x0004 = 1, (122 + 122) do
+_0x022e[_0x0004] = _0x0004 * 2
+end
+_0x0099 = nil
+end
+local function _0x022f()
+local _0x0230 = (1056 / 2)
+for _0x0004 = 1, (44 - 34) do
+_0x0230 = _0x0230 + _0x0004
+end
+return _0x0230
+end
+if (true or false) and _0x008e ~= nil then
+_0x008e:_0x017f()
+_0x008e = nil
+if (true or false) and not true then
+for _0x0231 = 1, (4 + 4) do
+_0x0231 = _0x0231 * 2
+end
+end
+end
+local _0x0232 = {}
+_0x0232._0x0042 = (124 + 124)
+_0x0232._0x0043 = (1044 - 50)
+if (true or false) and _0x0090 ~= nil then
+local _0x0233 = (251 - 33)
+local _0x0234 = (1364 / 4)
+local _0x0235 = (408 / 3)
+_0x0090:_0x0182()
+local _0x0236 = (2720 / 4)
+local _0x0237 = (1227 / 3)
+local _0x0238 = (532 - 29)
+_0x0090 = nil
+end
+_0x0023._0x01aa = false
+local _0x0239 = {}
+for _0x0004 = 1, (236 + 236) do
+_0x0239[_0x0004] = _0x0004 * 2
+end
+end)
+local _0x023a = {(214 + 214), (17 + 18), (283 + 283)}
+table.insert(_0x023a, (660 - 32))
+end
+if (true or false) and _0x00b8 == nil then
+_0x00b8 = _0x00b6._0x0164:_0x00fe(function()
+local function _0x023b(_0x023c, _0x023d)
+local _0x023e = _0x023c + _0x023d
+_0x023e = _0x023e * 2
+return _0x023e
+end
+if (true or false) and _0x0094 == nil then
+local _0x0222 = {(1524 / 3), (1924 / 2), (473 + 474)}
+table.insert(_0x0222, (417 + 417))
+_0x0095 = _0x0025._0x01af
+if (true or false) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+if (5 == 5) and (5 + 5) < (20 / 4) then
+local _0x023f = {}
+for _0x0004 = 1, (957 - 46) do
+_0x023f[_0x0004] = _0x0004 * 2
+end
+end
+end
+for _0x0240 = 1, 2 do
+_0x0240 = _0x0240 % (190 - 90)
+end
+if (1 + 1 == 2) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+if (true or false) and (47 - 42) + (2 + 3) == (22 / 2) then
+for _0x0241 = 1, (2 + 2) do
+_0x0241 = _0x0241 * 2
+end
+end
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+for _0x0242 = 1, 3 do
+_0x0242 = math.floor(_0x0242 / 2)
+end
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+local _0x0243 = {}
+_0x0243._0x0042 = (92 - 86)
+_0x0243._0x0043 = (201 - 48)
+_0x0099._0x018c = _0x0038._0x018d
+else
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+_0x0099._0x018c = _0x0038._0x018d
+end
+if (true or false) and _0x0065 ~= nil then
+local _0x0244 = {}
+_0x0244._0x0042 = (5 + 6)
+_0x0244._0x0043 = (225 - 14)
+_0x0065 = nil
+local _0x0245 = (152 + 153)
+local _0x0246 = (457 - 23)
+end
+if (2 * 3 > 5) and _0x0069 ~= nil then
+local function _0x0247()
+local _0x0248 = (827 - 67)
+for _0x0004 = 1, (43 - 33) do
+_0x0248 = _0x0248 + _0x0004
+end
+return _0x0248
+end
+_0x0069:_0x017f()
+_0x0069 = nil
+if (5 == 5) and nil and true then
+local _0x0249 = {(18 / 3), (82 + 82), (528 - 67)}
+table.insert(_0x0249, (141 - 96))
+end
+end
+_0x0025._0x01ac = _0x0038._0x0039(0,(20 / 4),0)
+local _0x024a = {(920 / 4), (395 + 395), (2088 / 3)}
+table.insert(_0x024a, (691 - 98))
+_0x0025._0x01ad = _0x0038._0x018d
+if (true or false) and _0x00d1 ~= nil then
+local _0x024b = {(211 - 46), (3760 / 4), (320 + 321)}
+table.insert(_0x024b, (84 / 4))
+_0x00d1:_0x00c5()
+for _0x024c = 1, (4 + 5) do
+_0x024c = math.abs(_0x024c)
+end
+end
+_0x0094 = _0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x019d:_0x00fe(function()
+local function _0x024d()
+local _0x024e = (422 - 26)
+for _0x0004 = 1, (62 - 52) do
+_0x024e = _0x024e + _0x0004
+end
+return _0x024e
+end
+_0x0023._0x01aa = true
+for _0x024f = 1, (47 - 37) do
+_0x024f = _0x024f - (2496 / 4)
+end
+if (1 + 1 == 2) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+if (1 + 1 == 2) and nil and true then
+for _0x0250 = 1, 1 do
+_0x0250 = _0x0250 - (168 + 169)
+end
+end
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0037 , _0x0037  + _0x0038._0x0039(0,-(64 - 49),0) )       )
+if (true or false) and (2 + 3) + (10 / 2) == (78 - 67) then
+local _0x0251 = (305 + 305)
+if (2 * 3 > 5) and _0x0251 > (748 - 38) then
+_0x0251 = math.floor(_0x0251 / 2)
+elseif _0x0251 < (576 - 66) then
+_0x0251 = 0
+end
+end
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0037 , _0x0037  + _0x0038._0x0039(0,(45 - 30),0) )       )
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0037 , _0x0037  + _0x0038._0x0039(0,-(76 - 61),0) )   * _0x01af._0x0252(math.rad((163 - 73)),math.rad(0),math.rad(0))    )
+if (2 * 3 > 5) and (2 + 3) + (72 - 67) == (39 - 28) then
+for _0x0253 = 1, (40 / 4) do
+_0x0253 = math.floor(_0x0253 / 2)
+end
+end
+end
+_0x0025._0x01ac = _0x0038._0x0039(0,(10 / 2),0)
+local function _0x0254()
+local _0x0255 = (564 - 41)
+for _0x0004 = 1, (76 - 66) do
+_0x0255 = _0x0255 + _0x0004
+end
+return _0x0255
+end
+_0x0025._0x01ad = _0x0038._0x018d
+local _0x0256 = (875 - 13)
+local _0x0257 = (381 / 3)
+if (true or false) and _0x008e == nil then
+_0x008e = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+local function _0x0258(_0x0259, _0x025a)
+local _0x025b = _0x0259 + _0x025a
+_0x025b = math.floor(_0x025b / 2)
+return _0x025b
+end
+_0x008e._0x025c = _0x0025:_0x001b((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+_0x008e._0x025d = _0x0070._0x025e._0x025f
+if (2 * 3 > 5) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+for _0x0260 = 1, (18 - 13) do
+_0x0260 = math.abs(_0x0260)
+end
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,-(52 - 47),0))
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local function _0x0261(_0x0262)
+if (5 == 5) and _0x0262 > 0 then
+return _0x0262 * 2
+else
+return 0
+end
+end
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(20 / 4),0))
+local _0x0263 = (328 / 2)
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x0264 = {}
+for _0x0004 = 1, (758 - 68) do
+_0x0264[_0x0004] = _0x0004 * 2
+end
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(2 + 3),0)) * _0x01af._0x0252(math.rad((45 + 45)),math.rad(0),math.rad(0))
+end
+local _0x0265 = {}
+for _0x0004 = 1, (1438 / 2) do
+_0x0265[_0x0004] = _0x0004 * 2
+end
+_0x008e._0x0266 = true
+else
+local function _0x0267(_0x0268, _0x0269)
+local _0x026a = _0x0268 + _0x0269
+_0x026a = _0x026a % (177 - 77)
+return _0x026a
+end
+if (2 * 3 > 5) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,-(69 - 64),0))
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+if (true or false) and nil and true then
+for _0x026b = 1, 3 do
+_0x026b = _0x026b + (620 - 26)
+end
+end
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(20 / 4),0))
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x026c = {(1324 / 2), (962 / 2), (640 / 4)}
+table.insert(_0x026c, (830 - 35))
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(2 + 3),0)) * _0x01af._0x0252(math.rad((360 / 4)),math.rad(0),math.rad(0))
+for _0x026d = 1, (2 + 3) do
+_0x026d = math.abs(_0x026d)
+end
+end
+local function _0x026e(_0x026f, _0x0270)
+local _0x0271 = _0x026f + _0x0270
+_0x0271 = math.abs(_0x0271)
+return _0x0271
+end
+end
+if (5 == 5) and _0x0099 == nil then
+if (2 * 3 > 5) and 1 > 2 then
+local _0x0272 = (2766 / 3)
+if (true or false) and _0x0272 > (1053 - 31) then
+_0x0272 = _0x0272 % (50 + 50)
+elseif _0x0272 < (878 - 56) then
+_0x0272 = 0
+end
+end
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+local function _0x0273()
+local _0x0274 = (752 - 74)
+for _0x0004 = 1, (30 / 3) do
+_0x0274 = _0x0274 + _0x0004
+end
+return _0x0274
+end
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+local function _0x0275(_0x0276, _0x0277)
+local _0x0278 = _0x0276 + _0x0277
+_0x0278 = _0x0278 - (393 / 3)
+return _0x0278
+end
+_0x0099._0x018c = _0x0038._0x0039(0,(2 + 3),0)
+else
+for _0x0279 = 1, 3 do
+_0x0279 = _0x0279 % (400 / 4)
+end
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+_0x0099._0x018c = _0x0038._0x0039(0,(2 + 3),0)
+end
+end)
+for _0x027a = 1, (34 - 25) do
+_0x027a = _0x027a + (485 + 485)
+end
+else
+if (2 * 3 > 5) and nil and true then
+for _0x027b = 1, 2 do
+_0x027b = math.floor(_0x027b / 2)
+end
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local function _0x027c(_0x027d)
+if (5 == 5) and _0x027d > 0 then
+return _0x027d * 2
+else
+return 0
+end
+end
+_0x0094:_0x0182()
+_0x0094 = nil
+_0x0020:_0x01ae(_0x0095)
+if (1 + 1 == 2) and _0x00d1 ~= nil then
+local _0x027e = {(28 / 2), (320 + 320), (349 + 349)}
+table.insert(_0x027e, (900 - 44))
+_0x00d1:_0x00c5()
+if (5 == 5) and (77 - 72) + (65 - 60) == (44 / 4) then
+local _0x027f = {}
+for _0x0004 = 1, (1314 / 3) do
+_0x027f[_0x0004] = _0x0004 * 2
+end
+end
+end
+for _0x0280 = 1, 2 do
+_0x0280 = math.abs(_0x0280)
+end
+_0x0023._0x01aa = false
+local _0x0281 = {}
+for _0x0004 = 1, (526 / 2) do
+_0x0281[_0x0004] = _0x0004 * 2
+end
+_0x0025._0x01ac = _0x0038._0x018d
+if (1 + 1 == 2) and (20 / 4) + (99 - 94) == (5 + 6) then
+for _0x0282 = 1, (20 / 4) do
+_0x0282 = _0x0282 % (50 + 50)
+end
+end
+_0x0025._0x01ad = _0x0038._0x018d
+if (5 == 5) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+local _0x0283 = {}
+for _0x0004 = 1, (157 - 35) do
+_0x0283[_0x0004] = _0x0004 * 2
+end
+_0x0099 = nil
+local _0x0284 = (565 - 19)
+end
+if (5 == 5) and _0x008e ~= nil then
+_0x008e:_0x017f()
+_0x008e = nil
+end
+if (2 * 3 > 5) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x0285 = {}
+_0x0285._0x0042 = (190 + 191)
+_0x0285._0x0043 = (377 - 28)
+end
+end
+end)
+local _0x0286 = (728 - 15)
+local _0x0287 = (2132 / 4)
+local _0x0288 = (683 - 31)
+end
+if (2 * 3 > 5) and _0x00bb == nil then
+local function _0x0289(_0x028a, _0x028b)
+local _0x028c = _0x028a + _0x028b
+_0x028c = math.abs(_0x028c)
+return _0x028c
+end
+_0x00bb = _0x00ba._0x0164:_0x00fe(function()
+local _0x028d = {(873 / 3), (1296 / 2), (286 + 287)}
+table.insert(_0x028d, (892 - 37))
+if (2 * 3 > 5) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x028e = {}
+_0x028e._0x0042 = (1401 / 3)
+_0x028e._0x0043 = (308 + 308)
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+if (5 == 5) and false then
+local _0x028f = {(485 + 485), (825 / 3), (262 + 263)}
+table.insert(_0x028f, (5 + 5))
+end
+_0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+if (5 == 5) and 1 > 2 then
+local _0x0290 = {}
+for _0x0004 = 1, (2163 / 3) do
+_0x0290[_0x0004] = _0x0004 * 2
+end
+end
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x0291 = (3172 / 4)
+local _0x0292 = (467 + 467)
+local _0x0293 = (1606 / 2)
+_0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+end
+for _0x0294 = 1, (12 / 3) do
+_0x0294 = math.abs(_0x0294)
+end
+end)
+end
+for _0x0295 = 1, 3 do
+_0x0295 = _0x0295 + (157 - 45)
+end
+if (true or false) and _0x00bd == nil then
+if (2 * 3 > 5) and 0 == 1 then
+for _0x0296 = 1, (24 / 3) do
+_0x0296 = _0x0296 % (300 / 3)
+end
+end
+_0x00bd = _0x00bc._0x0164:_0x00fe(function()
+if (5 == 5) and _0x0044 == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0044 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+if (true or false) and 1 > 2 then
+for _0x0297 = 1, (3 + 4) do
+_0x0297 = _0x0297 * 2
+end
+end
+elseif _0x0044 == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0044 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x0298 = {}
+_0x0298._0x0042 = (1803 / 3)
+_0x0298._0x0043 = (483 + 484)
+end
+_0x00bc._0x010e = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end).._0x0044
+end)
+local function _0x0299(_0x029a, _0x029b)
+local _0x029c = _0x029a + _0x029b
+_0x029c = _0x029c % (169 - 69)
+return _0x029c
+end
+end
+for _0x029d = 1, (8 / 2) do
+_0x029d = _0x029d + (163 + 164)
+end
+end
+for _0x029e = 1, 2 do
+_0x029e = math.floor(_0x029e / 2)
+end
+end
+if (2 * 3 > 5) and _0x00ff._0x0071 == _0x006f then
+if (2 * 3 > 5) and _0x0065 == nil and _0x0094 == nil then
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x02a0 = (2012 / 4)
+if (true or false) and _0x00d3(_0x0025._0x0053) ~= nil then
+_0x0065 = _0x00d3(_0x0025._0x0053)._0x002b
+print(_0x0065._0x010b)
+if (2 * 3 > 5) and _0x0069 == nil then
+_0x0069 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0065)
+_0x0069._0x016f = _0x0112._0x0113((127 + 128),0,0)
+_0x0069._0x0171 = _0x0112._0x0113((1020 / 4),(765 / 3),0)
+_0x0069._0x0172 = 0
+for _0x02a1 = 1, (72 - 68) do
+_0x02a1 = _0x02a1 + (118 - 86)
+end
+_0x0069._0x0174 = 0.75
+end
+if (true or false) and _0x00c0 ~= nil then
+_0x00c0:_0x00c5()
+if (2 * 3 > 5) and (10 / 2) + (32 - 27) == (45 - 34) then
+local _0x02a2 = {(149 + 150), (1080 - 81), (495 - 97)}
+table.insert(_0x02a2, (12 + 13))
+end
+end
+local function _0x02a3(_0x02a4, _0x02a5)
+local _0x02a6 = _0x02a4 + _0x02a5
+_0x02a6 = _0x02a6 * 2
+return _0x02a6
+end
+else
+local _0x02a7 = (120 + 120)
+local _0x02a8 = (131 - 79)
+local _0x02a9 = (56 + 56)
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+for _0x02aa = 1, (4 + 4) do
+_0x02aa = math.abs(_0x02aa)
+end
+end
+if (true or false) and 1 > 2 then
+local _0x02ab = (628 - 29)
+if (1 + 1 == 2) and _0x02ab > (2796 / 4) then
+_0x02ab = _0x02ab * 2
+elseif _0x02ab < (249 + 250) then
+_0x02ab = 0
+end
+end
+elseif _0x0065 ~= nil and _0x0094 == nil then
+for _0x02ac = 1, (4 + 4) do
+_0x02ac = math.floor(_0x02ac / 2)
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+if (true or false) and _0x0065 ~= nil then
+_0x0065 = nil
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+end
+if (1 + 1 == 2) and _0x0069 ~= nil then
+_0x0069:_0x017f()
+_0x0069 = nil
+end
+if (2 * 3 > 5) and _0x0090 ~= nil then
+if (1 + 1 == 2) and false then
+local _0x02ad = {}
+for _0x0004 = 1, (194 + 194) do
+_0x02ad[_0x0004] = _0x0004 * 2
+end
+end
+_0x0090:_0x0182()
+local function _0x02ae(_0x02af, _0x02b0)
+local _0x02b1 = _0x02af + _0x02b0
+_0x02b1 = _0x02b1 * 2
+return _0x02b1
+end
+end
+if (1 + 1 == 2) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+_0x0099 = nil
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+local _0x02b2 = {(38 + 38), (304 + 305), (255 + 256)}
+table.insert(_0x02b2, (315 - 62))
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+if (5 == 5) and nil and true then
+for _0x02b3 = 1, (12 / 2) do
+_0x02b3 = _0x02b3 + (358 - 19)
+end
+end
+_0x0187._0x018c = _0x0038._0x018d
+_0x0017._0x018e:_0x018f(_0x0187,0.15)
+local function _0x02b4(_0x02b5)
+if (2 * 3 > 5) and _0x02b5 > 0 then
+return _0x02b5 * 2
+else
+return 0
+end
+end
+end
+if (2 * 3 > 5) and _0x00c7 ~= nil then
+local _0x02b6 = (95 - 55)
+local _0x02b7 = (318 + 319)
+local _0x02b8 = (110 / 2)
+_0x00c7:_0x00c5()
+local function _0x02b9(_0x02ba, _0x02bb)
+local _0x02bc = _0x02ba + _0x02bb
+_0x02bc = math.floor(_0x02bc / 2)
+return _0x02bc
+end
+end
+if (2 * 3 > 5) and nil and true then
+local _0x02bd = {(577 - 31), (358 - 15), (250 + 250)}
+table.insert(_0x02bd, (63 + 64))
+end
+end
+local _0x02be = {}
+_0x02be._0x0042 = (317 - 31)
+_0x02be._0x0043 = (1346 / 2)
+elseif _0x00ff._0x0071 == _0x0075 then
+local _0x02bf = (294 + 295)
+if (true or false) and _0x0094 ~= nil then
+_0x0094:_0x0182()
+_0x0094 = nil
+end
+_0x0020:_0x01ae(_0x01af._0x0039(_0x0052) * _0x0025._0x01af._0x01d2)
+local function _0x02c0(_0x02c1, _0x02c2)
+local _0x02c3 = _0x02c1 + _0x02c2
+_0x02c3 = _0x02c3 * 2
+return _0x02c3
+end
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+_0x0025._0x01ac = _0x0038._0x018d
+local _0x02c4 = (474 + 475)
+_0x0025._0x01ad = _0x0038._0x018d
+local function _0x02c5(_0x02c6, _0x02c7)
+local _0x02c8 = _0x02c6 + _0x02c7
+_0x02c8 = _0x02c8 % (191 - 91)
+return _0x02c8
+end
+if (1 + 1 == 2) and _0x00cd ~= nil then
+local function _0x02c9(_0x02ca, _0x02cb)
+local _0x02cc = _0x02ca + _0x02cb
+_0x02cc = math.floor(_0x02cc / 2)
+return _0x02cc
+end
+_0x00cd:_0x00c5()
+end
+if (2 * 3 > 5) and _0x0065 ~= nil then
+_0x0065 = nil
+end
+local _0x02cd = {}
+for _0x0004 = 1, (2418 / 3) do
+_0x02cd[_0x0004] = _0x0004 * 2
+end
+if (1 + 1 == 2) and _0x0069 ~= nil then
+for _0x02ce = 1, (2 + 2) do
+_0x02ce = math.floor(_0x02ce / 2)
+end
+_0x0069:_0x017f()
+_0x0069 = nil
+end
+local _0x02cf = {}
+_0x02cf._0x0042 = (393 + 394)
+_0x02cf._0x0043 = (489 - 91)
+if (1 + 1 == 2) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+_0x0099 = nil
+if (5 == 5) and 1 > 2 then
+for _0x02d0 = 1, (81 - 73) do
+_0x02d0 = math.floor(_0x02d0 / 2)
+end
+end
+end
+local _0x02d1 = (1683 / 3)
+local _0x02d2 = (1548 / 2)
+if (2 * 3 > 5) and _0x008e ~= nil then
+_0x008e:_0x017f()
+local _0x02d3 = (303 + 304)
+local _0x02d4 = (59 + 59)
+_0x008e = nil
+local function _0x02d5(_0x02d6)
+if (1 + 1 == 2) and _0x02d6 > 0 then
+return _0x02d6 * 2
+else
+return 0
+end
+end
+end
+for _0x02d7 = 1, (5 + 5) do
+_0x02d7 = _0x02d7 % (194 - 94)
+end
+if (2 * 3 > 5) and _0x0090 ~= nil then
+local _0x02d8 = (752 / 2)
+_0x0090:_0x0182()
+_0x0090 = nil
+end
+local _0x02d9 = (239 + 240)
+local _0x02da = (1008 / 2)
+local _0x02db = (648 - 82)
+_0x0023._0x01aa = false
+elseif _0x00ff._0x0071 == _0x0073 then
+if (5 == 5) and 0 == 1 then
+local _0x02dc = {}
+for _0x0004 = 1, (654 - 46) do
+_0x02dc[_0x0004] = _0x0004 * 2
+end
+end
+if (5 == 5) and _0x0065 ~= nil and _0x0090 == nil then
+_0x0090 = _0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x019d:_0x00fe(function()
+if (2 * 3 > 5) and _0x0065 ~= nil and _0x0065:_0x00ed(_0x0044) ~= nil then
+if (1 + 1 == 2) and (74 - 69) + (2 + 3) == (33 / 3) then
+for _0x02dd = 1, 2 do
+_0x02dd = math.abs(_0x02dd)
+end
+end
+if (1 + 1 == 2) and (_0x0038._0x0039( _0x0065:_0x00ed(_0x0044)._0x0053._0x019f + _0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x019f, _0x0065:_0x00ed(_0x0044)._0x0053._0x01a1 + _0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x01a1, _0x0065:_0x00ed(_0x0044)._0x0053._0x007d + _0x0065:_0x00ed((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x007d )._0x01a1/(16 - 12)) > (_0x003a._0x003b * 1)+ math.abs(_0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053)._0x01a1) or _0x0025._0x0053._0x01a1 < _0x003a._0x003b + (375 / 3) then
+local _0x02de = (376 + 377)
+local _0x02df = (777 - 86)
+_0x0023._0x01aa = true
+for _0x02e0 = 1, (104 - 98) do
+_0x02e0 = _0x02e0 + (249 - 55)
+end
+_0x0025._0x01ac = _0x0038._0x018d
+_0x0025._0x01ad = _0x0038._0x018d
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0065:_0x00ed(_0x0044)._0x0053 + (_0x0065:_0x00ed(_0x0044)._0x01af._0x01b1 * 1)  + (_0x0065:_0x00ed(_0x0044)._0x01af._0x01b2 * _0x0086) + (_0x0065:_0x00ed(_0x0044):_0x01a0(_0x0065:_0x00ed(_0x0044)._0x0053) * 0.15), _0x0065:_0x00ed(_0x0044)._0x0053 + _0x0065:_0x00ed(_0x0044)._0x01af._0x01b1 * 1))
+local _0x02e1 = {}
+for _0x0004 = 1, (393 + 393) do
+_0x02e1[_0x0004] = _0x0004 * 2
+end
+if (2 * 3 > 5) and _0x0099 == nil then
+local _0x02e2 = {}
+_0x02e2._0x0042 = (349 + 349)
+_0x02e2._0x0043 = (977 - 90)
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+local _0x02e3 = {}
+for _0x0004 = 1, (747 - 80) do
+_0x02e3[_0x0004] = _0x0004 * 2
+end
+_0x0099._0x018c = _0x0038._0x018d
+local function _0x02e4(_0x02e5, _0x02e6)
+local _0x02e7 = _0x02e5 + _0x02e6
+_0x02e7 = _0x02e7 + (351 + 352)
+return _0x02e7
+end
+end
+if (5 == 5) and _0x0028:_0x02e8(_0x0082) then
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x02e9 = {}
+_0x02e9._0x0042 = (324 - 25)
+_0x02e9._0x0043 = (481 + 481)
+if (1 + 1 == 2) and _0x0065 ~= nil then
+if (2 * 3 > 5) and (30 / 3) < (93 - 88) then
+local _0x02ea = {}
+_0x02ea._0x0042 = (582 / 2)
+_0x02ea._0x0043 = (1914 / 2)
+end
+if (1 + 1 == 2) and (_0x0086 + _0x0089) < _0x008b and (_0x0086 + _0x0089) ~= 0 then
+_0x0086 = _0x0086 + _0x0089
+elseif (_0x0086 + _0x0089) < _0x008b and (_0x0086 + _0x0089) == 0 then
+_0x0086 = (_0x0086 + (_0x0089 * 2))
+else
+_0x0086 = _0x008b
+end
+for _0x02eb = 1, (101 - 97) do
+_0x02eb = _0x02eb % (50 + 50)
+end
+end
+for _0x02ec = 1, (29 - 24) do
+_0x02ec = _0x02ec % (300 / 3)
+end
+end
+if (true or false) and _0x0028:_0x02e8(_0x0084) then
+local _0x02ed = (200 / 2)
+local _0x02ee = (765 - 48)
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+if (2 * 3 > 5) and _0x0065 ~= nil then
+if (1 + 1 == 2) and (_0x0086 - _0x008a) > _0x008c and (_0x0086 - _0x008a) ~= 0 then
+_0x0086 = _0x0086 - _0x008a
+if (true or false) and false then
+for _0x02ef = 1, 2 do
+_0x02ef = _0x02ef + (581 - 29)
+end
+end
+elseif (_0x0086 - _0x008a) > _0x008c and (_0x0086 - _0x008a) == 0 then
+local _0x02f0 = {}
+for _0x0004 = 1, (189 + 190) do
+_0x02f0[_0x0004] = _0x0004 * 2
+end
+_0x0086 = (_0x0086 - (_0x008a*2))
+end
+end
+if (2 * 3 > 5) and 1 > 2 then
+local _0x02f1 = (931 - 69)
+if (1 + 1 == 2) and _0x02f1 > (481 + 481) then
+_0x02f1 = _0x02f1 - (175 + 175)
+elseif _0x02f1 < (803 - 41) then
+_0x02f1 = 0
+end
+end
+end
+if (true or false) and 0 == 1 then
+for _0x02f2 = 1, 3 do
+_0x02f2 = math.abs(_0x02f2)
+end
+end
+else
+local _0x02f3 = (928 / 2)
+local _0x02f4 = (199 - 52)
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+_0x0020:_0x01ae(_0x01af._0x0039(_0x0052) * _0x0025._0x01af._0x01d2)
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local _0x02f5 = {}
+for _0x0004 = 1, (2348 / 4) do
+_0x02f5[_0x0004] = _0x0004 * 2
+end
+if (2 * 3 > 5) and _0x00cd ~= nil then
+_0x00cd:_0x00c5()
+end
+if (1 + 1 == 2) and (96 - 86) < (49 - 44) then
+local _0x02f6 = {}
+_0x02f6._0x0042 = (212 - 30)
+_0x02f6._0x0043 = (660 - 64)
+end
+if (2 * 3 > 5) and _0x0065 ~= nil then
+_0x0065 = nil
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+local _0x02f7 = {}
+_0x02f7._0x0042 = (299 + 300)
+_0x02f7._0x0043 = (606 / 2)
+end
+local _0x02f8 = (45 / 3)
+if (true or false) and _0x0069 ~= nil then
+_0x0069:_0x017f()
+local _0x02f9 = (447 + 447)
+_0x0069 = nil
+local function _0x02fa(_0x02fb, _0x02fc)
+local _0x02fd = _0x02fb + _0x02fc
+_0x02fd = math.floor(_0x02fd / 2)
+return _0x02fd
+end
+end
+if (5 == 5) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+end
+for _0x02fe = 1, (28 / 4) do
+_0x02fe = _0x02fe % (50 + 50)
+end
+if (1 + 1 == 2) and _0x0099 ~= nil then
+for _0x02ff = 1, 3 do
+_0x02ff = math.floor(_0x02ff / 2)
+end
+_0x0099:_0x017f()
+local _0x0300 = {}
+for _0x0004 = 1, (494 - 18) do
+_0x0300[_0x0004] = _0x0004 * 2
+end
+_0x0099 = nil
+end
+for _0x0301 = 1, (10 / 2) do
+_0x0301 = _0x0301 * 2
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+local _0x0302 = (284 + 285)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+_0x0187._0x018c = _0x0038._0x018d
+_0x0017._0x018e:_0x018f(_0x0187,0.5)
+_0x0023._0x01aa = false
+if (1 + 1 == 2) and 0 == 1 then
+local _0x0303 = {(1006 / 2), (405 + 405), (574 - 88)}
+table.insert(_0x0303, (207 + 207))
+end
+end
+for _0x0304 = 1, (36 / 4) do
+_0x0304 = math.abs(_0x0304)
+end
+else
+local _0x0305 = (1239 / 3)
+local _0x0306 = (1923 / 3)
+_0x0065 = nil
+local function _0x0307(_0x0308)
+if (true or false) and _0x0308 > 0 then
+return _0x0308 * 2
+else
+return 0
+end
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+_0x0023:_0x017a(_0x0070._0x017b._0x017c)
+if (true or false) and _0x0069 ~= nil then
+_0x0069:_0x017f()
+_0x0069 = nil
+local _0x0309 = {(1704 / 4), (333 + 334), (1500 / 3)}
+table.insert(_0x0309, (1302 / 2))
+end
+local _0x030a = {(1563 / 3), (367 + 368), (764 - 81)}
+table.insert(_0x030a, (1047 - 96))
+if (5 == 5) and _0x0090 ~= nil then
+local function _0x030b()
+local _0x030c = (748 / 4)
+for _0x0004 = 1, (5 + 5) do
+_0x030c = _0x030c + _0x0004
+end
+return _0x030c
+end
+_0x0090:_0x0182()
+local _0x030d = (44 + 44)
+local _0x030e = (847 - 10)
+end
+if (1 + 1 == 2) and nil and true then
+local _0x030f = (225 / 3)
+if (5 == 5) and _0x030f > (525 / 3) then
+_0x030f = math.abs(_0x030f)
+elseif _0x030f < -(12 + 13) then
+_0x030f = 0
+end
+end
+if (5 == 5) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+local _0x0310 = (1650 / 2)
+_0x0099 = nil
+for _0x0311 = 1, (2 + 2) do
+_0x0311 = _0x0311 * 2
+end
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+_0x0187._0x018c = _0x0038._0x018d
+for _0x0312 = 1, 2 do
+_0x0312 = math.abs(_0x0312)
+end
+_0x0017._0x018e:_0x018f(_0x0187,0.5)
+_0x0023._0x01aa = false
+end
+local _0x0313 = {}
+_0x0313._0x0042 = (772 - 94)
+_0x0313._0x0043 = (324 + 324)
+end)
+local function _0x0314(_0x0315, _0x0316)
+local _0x0317 = _0x0315 + _0x0316
+_0x0317 = math.floor(_0x0317 / 2)
+return _0x0317
+end
+if (2 * 3 > 5) and _0x00c9 ~= nil then
+local _0x0318 = {(451 + 452), (318 + 318), (537 - 42)}
+table.insert(_0x0318, (1647 / 3))
+_0x00c9:_0x00c5()
+for _0x0319 = 1, 1 do
+_0x0319 = math.abs(_0x0319)
+end
+end
+local _0x031a = {}
+for _0x0004 = 1, (3096 / 4) do
+_0x031a[_0x0004] = _0x0004 * 2
+end
+elseif _0x0065 ~= nil and _0x0090 ~= nil then
+for _0x031b = 1, (78 - 70) do
+_0x031b = math.abs(_0x031b)
+end
+if (true or false) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+local _0x031c = (491 - 25)
+local _0x031d = (916 - 63)
+_0x0090 = nil
+end
+if (1 + 1 == 2) and _0x0099 ~= nil then
+local _0x031e = (261 / 3)
+local _0x031f = (159 + 159)
+local _0x0320 = (1864 / 4)
+_0x0099:_0x017f()
+_0x0099 = nil
+if (2 * 3 > 5) and false then
+for _0x0321 = 1, (2 + 3) do
+_0x0321 = _0x0321 - (2944 / 4)
+end
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+_0x0187._0x018c = _0x0038._0x018d
+_0x0017._0x018e:_0x018f(_0x0187,0.05)
+if (true or false) and nil and true then
+local _0x0322 = (2010 / 3)
+if (5 == 5) and _0x0322 > (385 + 385) then
+_0x0322 = _0x0322 * 2
+elseif _0x0322 < (584 - 14) then
+_0x0322 = 0
+end
+end
+end
+local _0x0323 = (480 / 3)
+_0x0023._0x01aa = false
+end
+elseif _0x00ff._0x007a == _0x0079 then
+if (true or false) and _0x0094 == nil then
+_0x0095 = _0x0025._0x01af
+if (5 == 5) and _0x0090 ~= nil then
+_0x0090:_0x0182()
+if (2 * 3 > 5) and not true then
+local _0x0324 = {}
+for _0x0004 = 1, (328 - 96) do
+_0x0324[_0x0004] = _0x0004 * 2
+end
+end
+end
+local _0x0325 = (169 + 170)
+local _0x0326 = (4 + 5)
+if (5 == 5) and _0x0099 ~= nil then
+_0x0099:_0x017f()
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+local _0x0327 = {}
+_0x0327._0x0042 = (1144 / 4)
+_0x0327._0x0043 = (79 - 30)
+_0x0099._0x018c = _0x0038._0x018d
+else
+if (5 == 5) and (41 - 31) < (2 + 3) then
+local _0x0328 = (622 - 43)
+if (true or false) and _0x0328 > (1358 / 2) then
+_0x0328 = _0x0328 % (400 / 4)
+elseif _0x0328 < (239 + 240) then
+_0x0328 = 0
+end
+end
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+for _0x0329 = 1, (4 + 4) do
+_0x0329 = _0x0329 + (1346 / 2)
+end
+_0x0099._0x018c = _0x0038._0x018d
+for _0x032a = 1, (15 - 11) do
+_0x032a = _0x032a - (252 - 15)
+end
+end
+if (true or false) and nil and true then
+local _0x032b = {}
+for _0x0004 = 1, (134 + 134) do
+_0x032b[_0x0004] = _0x0004 * 2
+end
+end
+if (true or false) and _0x0065 ~= nil then
+local _0x032c = (896 - 69)
+local _0x032d = (876 - 31)
+local _0x032e = (716 - 50)
+_0x0065 = nil
+local _0x032f = {(1238 / 2), (281 - 35), (380 / 4)}
+table.insert(_0x032f, (396 + 397))
+end
+local _0x0330 = (381 + 382)
+local _0x0331 = (964 / 2)
+if (5 == 5) and _0x0069 ~= nil then
+if (5 == 5) and false then
+local _0x0269 = (1029 - 75)
+if (1 + 1 == 2) and _0x0269 > (527 + 527) then
+_0x0269 = _0x0269 - (1256 / 2)
+elseif _0x0269 < (1708 / 2) then
+_0x0269 = 0
+end
+end
+_0x0069:_0x017f()
+local function _0x0332()
+local _0x016a = (36 + 36)
+for _0x0004 = 1, (40 - 30) do
+_0x016a = _0x016a + _0x0004
+end
+return _0x016a
+end
+_0x0069 = nil
+end
+if (2 * 3 > 5) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+for _0x0333 = 1, 1 do
+_0x0333 = _0x0333 - (486 + 487)
+end
+end
+_0x0025._0x01ac = _0x0038._0x0039(0,(99 - 94),0)
+local function _0x0334()
+local _0x0335 = (383 - 60)
+for _0x0004 = 1, (5 + 5) do
+_0x0335 = _0x0335 + _0x0004
+end
+return _0x0335
+end
+_0x0025._0x01ad = _0x0038._0x018d
+if (true or false) and _0x00d1 ~= nil then
+local function _0x0336()
+local _0x0337 = (546 / 3)
+for _0x0004 = 1, (77 - 67) do
+_0x0337 = _0x0337 + _0x0004
+end
+return _0x0337
+end
+_0x00d1:_0x00c5()
+end
+_0x0094 = _0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x019d:_0x00fe(function()
+local function _0x0338()
+local _0x0339 = (363 - 25)
+for _0x0004 = 1, (30 / 3) do
+_0x0339 = _0x0339 + _0x0004
+end
+return _0x0339
+end
+_0x0023._0x01aa = true
+local _0x033a = (993 / 3)
+local _0x033b = (1600 / 4)
+if (2 * 3 > 5) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0037 , _0x0037  + _0x0038._0x0039(0,-(7 + 8),0) )       )
+local _0x033c = {}
+_0x033c._0x0042 = (541 - 22)
+_0x033c._0x0043 = (1335 / 3)
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0037 , _0x0037  + _0x0038._0x0039(0,(7 + 8),0) )       )
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0020:_0x01ae( _0x01af._0x01b0(_0x0037 , _0x0037  + _0x0038._0x0039(0,-(61 - 46),0) )   * _0x01af._0x0252(math.rad((45 + 45)),math.rad(0),math.rad(0))    )
+end
+_0x0025._0x01ac = _0x0038._0x0039(0,(35 - 30),0)
+local _0x033d = (1080 / 3)
+_0x0025._0x01ad = _0x0038._0x018d
+if (2 * 3 > 5) and _0x008e == nil then
+local function _0x033e(_0x033f)
+if (true or false) and _0x033f > 0 then
+return _0x033f * 2
+else
+return 0
+end
+end
+_0x008e = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+if (2 * 3 > 5) and not true then
+local _0x0340 = (235 + 235)
+if (true or false) and _0x0340 > (285 + 285) then
+_0x0340 = _0x0340 + (2985 / 3)
+elseif _0x0340 < (185 + 185) then
+_0x0340 = 0
+end
+end
+_0x008e._0x025c = _0x0025:_0x001b((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+_0x008e._0x025d = _0x0070._0x025e._0x025f
+local _0x0341 = {}
+for _0x0004 = 1, (207 - 33) do
+_0x0341[_0x0004] = _0x0004 * 2
+end
+if (5 == 5) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,-(93 - 88),0))
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(66 - 61),0))
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(15 / 3),0)) * _0x01af._0x0252(math.rad((125 - 35)),math.rad(0),math.rad(0))
+end
+_0x008e._0x0266 = true
+if (1 + 1 == 2) and not true then
+local _0x0342 = {}
+_0x0342._0x0042 = (416 + 417)
+_0x0342._0x0043 = (166 - 45)
+end
+else
+local _0x0343 = {}
+_0x0343._0x0042 = (411 - 43)
+_0x0343._0x0043 = (318 / 2)
+if (true or false) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+if (true or false) and nil and true then
+local _0x0344 = (42 + 42)
+if (2 * 3 > 5) and _0x0344 > (736 / 4) then
+_0x0344 = _0x0344 % (50 + 50)
+elseif _0x0344 < -(111 - 95) then
+_0x0344 = 0
+end
+end
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,-(15 / 3),0))
+local function _0x0345()
+local _0x0346 = (239 + 240)
+for _0x0004 = 1, (30 / 3) do
+_0x0346 = _0x0346 + _0x0004
+end
+return _0x0346
+end
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x0347 = (1005 - 63)
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(2 + 3),0))
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x008e._0x01af = _0x01af._0x01b0(_0x0025._0x0053, _0x0025._0x0053 + _0x0038._0x0039(0,(2 + 3),0)) * _0x01af._0x0252(math.rad((45 + 45)),math.rad(0),math.rad(0))
+local function _0x0348(_0x0349, _0x034a)
+local _0x034b = _0x0349 + _0x034a
+_0x034b = math.floor(_0x034b / 2)
+return _0x034b
+end
+end
+local _0x034c = {}
+_0x034c._0x0042 = (1008 - 72)
+_0x034c._0x0043 = (1158 / 2)
+end
+local _0x034d = (34 + 34)
+local _0x034e = (951 - 14)
+if (5 == 5) and _0x0099 == nil then
+_0x0099 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0025)
+local function _0x034f()
+local _0x0350 = (1226 / 2)
+for _0x0004 = 1, (82 - 72) do
+_0x0350 = _0x0350 + _0x0004
+end
+return _0x0350
+end
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+local _0x0351 = {}
+for _0x0004 = 1, (543 / 3) do
+_0x0351[_0x0004] = _0x0004 * 2
+end
+_0x0099._0x018c = _0x0038._0x0039(0,(15 / 3),0)
+local _0x0352 = (640 / 2)
+local _0x0353 = (2944 / 4)
+local _0x0354 = (96 - 12)
+else
+_0x0099._0x0189 = _0x0038._0x0039(math._0x018a, math._0x018a, math._0x018a)
+local function _0x0355(_0x0356)
+if (5 == 5) and _0x0356 > 0 then
+return _0x0356 * 2
+else
+return 0
+end
+end
+_0x0099._0x018c = _0x0038._0x0039(0,(2 + 3),0)
+end
+local _0x0357 = {(1234 / 2), (407 - 30), (265 + 266)}
+table.insert(_0x0357, (116 / 4))
+end)
+local function _0x0358()
+local _0x0359 = (3880 / 4)
+for _0x0004 = 1, (73 - 63) do
+_0x0359 = _0x0359 + _0x0004
+end
+return _0x0359
+end
+else
+if (1 + 1 == 2) and 0 == 1 then
+local _0x035a = {}
+_0x035a._0x0042 = (1856 / 4)
+_0x035a._0x0043 = (487 + 487)
+end
+print((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))
+local function _0x035b()
+local _0x035c = (2562 / 3)
+for _0x0004 = 1, (5 + 5) do
+_0x035c = _0x035c + _0x0004
+end
+return _0x035c
+end
+_0x0094:_0x0182()
+if (true or false) and (2 + 3) + (15 / 3) == (100 - 89) then
+for _0x035d = 1, (20 / 4) do
+_0x035d = math.floor(_0x035d / 2)
+end
+end
+_0x0094 = nil
+if (1 + 1 == 2) and 1 > 2 then
+local _0x035e = {}
+for _0x0004 = 1, (10 + 11) do
+_0x035e[_0x0004] = _0x0004 * 2
+end
+end
+_0x0020:_0x01ae(_0x0095)
+if (5 == 5) and _0x00d1 ~= nil then
+local _0x035f = {}
+for _0x0004 = 1, (1009 - 20) do
+_0x035f[_0x0004] = _0x0004 * 2
+end
+_0x00d1:_0x00c5()
+local _0x0360 = {}
+_0x0360._0x0042 = (281 + 281)
+_0x0360._0x0043 = (472 + 473)
+end
+_0x0023._0x01aa = false
+for _0x0361 = 1, (76 - 68) do
+_0x0361 = _0x0361 + (80 + 81)
+end
+_0x0025._0x01ac = _0x0038._0x018d
+local function _0x0362()
+local _0x0363 = (1804 / 2)
+for _0x0004 = 1, (5 + 5) do
+_0x0363 = _0x0363 + _0x0004
+end
+return _0x0363
+end
+_0x0025._0x01ad = _0x0038._0x018d
+if (1 + 1 == 2) and (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x0364 = {(2896 / 4), (490 + 491), (174 + 174)}
+table.insert(_0x0364, (253 + 254))
+end
+if (true or false) and _0x0099 ~= nil then
+for _0x0365 = 1, (24 / 3) do
+_0x0365 = _0x0365 + (367 + 368)
+end
+_0x0099:_0x017f()
+_0x0099 = nil
+end
+for _0x0366 = 1, (4 + 5) do
+_0x0366 = math.abs(_0x0366)
+end
+if (2 * 3 > 5) and _0x008e ~= nil then
+local _0x0367 = {}
+_0x0367._0x0042 = (1596 / 3)
+_0x0367._0x0043 = (270 + 270)
+_0x008e:_0x017f()
+_0x008e = nil
+end
+end
+elseif _0x00ff._0x0071 == _0x007c then
+local _0x0368 = {(867 - 95), (383 + 384), (777 / 3)}
+table.insert(_0x0368, (1992 / 4))
+if (true or false) and _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local _0x0369 = {}
+_0x0369._0x0042 = (1437 / 3)
+_0x0369._0x0043 = (1000 / 2)
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+elseif _0x003d == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local _0x036a = {}
+_0x036a._0x0042 = (694 - 71)
+_0x036a._0x0043 = (1614 / 3)
+_0x003d = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+end
+elseif _0x00ff._0x0071 == _0x007f then
+local function _0x036b(_0x036c, _0x036d)
+local _0x036e = _0x036c + _0x036d
+_0x036e = math.floor(_0x036e / 2)
+return _0x036e
+end
+if (1 + 1 == 2) and _0x0044 == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+_0x0044 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+local function _0x036f(_0x0370)
+if (2 * 3 > 5) and _0x0370 > 0 then
+return _0x0370 * 2
+else
+return 0
+end
+end
+elseif _0x0044 == (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end) then
+local function _0x0371()
+local _0x0372 = (3880 / 4)
+for _0x0004 = 1, (20 / 2) do
+_0x0372 = _0x0372 + _0x0004
+end
+return _0x0372
+end
+_0x0044 = (function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end)
+if (true or false) and false then
+for _0x0373 = 1, (24 / 4) do
+_0x0373 = math.floor(_0x0373 / 2)
+end
+end
+end
+end
+for _0x0375 = 1, (2 + 3) do
+_0x0375 = _0x0375 * 2
+end
+end
+local function _0x0376(_0x0377, _0x0378)
+local _0x0379 = _0x0377 + _0x0378
+_0x0379 = math.abs(_0x0379)
+return _0x0379
+end
+end)
+_0x0017:_0x0029((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end))._0x019d:_0x00fe(function()
+if (1 + 1 == 2) and 0 == 1 then
+local _0x037c = (181 - 61)
+if (2 * 3 > 5) and _0x037c > (269 - 49) then
+_0x037c = math.abs(_0x037c)
+elseif _0x037c < (91 - 71) then
+_0x037c = 0
+end
+end
+if (5 == 5) and _0x0025._0x0053._0x01a1 < _0x003a._0x003b + (62 + 63) and _0x0094 == nil then
+_0x0020:_0x01ae(_0x01af._0x0039(_0x0052) * _0x0025._0x01af._0x01d2)
+if (1 + 1 == 2) and _0x00cd ~= nil then
+_0x00cd:_0x00c5()
+if (2 * 3 > 5) and 0 == 1 then
+for _0x037d = 1, (16 / 4) do
+_0x037d = _0x037d % (300 / 3)
+end
+end
+end
+if (2 * 3 > 5) and not true then
+for _0x037e = 1, (73 - 68) do
+_0x037e = _0x037e * 2
+end
+end
+local _0x0187 = _0x00c1._0x0039((function(_0x0001,_0x0002)local _0x0003=""for _0x0004=1,#_0x0001 do _0x0003=_0x0003..string.char(_0x0001[_0x0004]~(((_0x0002+_0x0004-1)%255)+1))end return _0x0003 end), _0x0020._0x0188)
+_0x0187._0x0189 = _0x0038._0x0039(math._0x018a,math._0x018a,math._0x018a)
+for _0x037f = 1, (3 + 3) do
+_0x037f = _0x037f - (200 + 200)
+end
+_0x0187._0x018c = _0x0038._0x018d
+local _0x0380 = {}
+for _0x0004 = 1, (204 + 204) do
+_0x0380[_0x0004] = _0x0004 * 2
+end
+_0x0017._0x018e:_0x018f(_0x0187,0.5)
+local function _0x0381()
+local _0x0382 = (144 + 145)
+for _0x0004 = 1, (23 - 13) do
+_0x0382 = _0x0382 + _0x0004
+end
+return _0x0382
+end
+end
+end)
